@@ -21,7 +21,7 @@ public class SettingsActivity extends Activity {
   TextView back=label("‹  BACK",14,cyan,true);root.addView(back);back.setOnClickListener(v->finish());
   TextView title=label("RIDA Settings",27,Color.WHITE,true);LinearLayout.LayoutParams tl=lp(-1,-2);tl.topMargin=dp(15);root.addView(title,tl);root.addView(label("Personalize your typing experience.",13,0xFF9AA8C4,false));
   section(root,"LANGUAGE");addSwitch(root,"Default language","Choose English or বাংলা as your preferred starting language","language_bangla",false);addSwitch(root,"Avro phonetic typing","Type Bangla with English letters (basic phonetic conversion)","avro_enabled",true);
-  section(root,"APPEARANCE & THEMES");addSwitch(root,"RGB glow effect","Accent lighting around the keys","rgb_enabled",true);addSwitch(root,"Dark mechanical theme","Use the dark keyboard appearance","dark_theme",true);addThemePicker(root);
+  section(root,"APPEARANCE & THEMES");addSwitch(root,"RGB glow effect","Accent lighting around the keys","rgb_enabled",true);addSwitch(root,"Dark mechanical theme","Use the dark keyboard appearance","dark_theme",true);addThemePicker(root);addAccentPicker(root);
   section(root,"TYPING FEEDBACK");addSwitch(root,"Key sound","Play a click sound when typing","key_sound",false);addSwitch(root,"Key vibration","Vibrate when a key is pressed","key_vibration",false);
   section(root,"SMART INPUT");addSwitch(root,"Emoji keyboard","Show the emoji button on the keyboard toolbar","emoji_enabled",true);addSwitch(root,"Word suggestions","Show local suggestions while typing","suggestions_enabled",true);addSwitch(root,"Autocorrect","Apply basic local corrections for common words","autocorrect_enabled",true);
   section(root,"ADVANCED PERSONALIZATION");addSwitch(root,"RGB animated lighting","Animate the keyboard accent colour","rgb_animation",true);addSeekBar(root,"Keyboard height", "key_height", 38, 58, 47, " dp");addSeekBar(root,"Key spacing","key_spacing",0,6,2," dp");addSeekBar(root,"Keyboard opacity","keyboard_opacity",65,100,100,"%");
@@ -51,6 +51,16 @@ public class SettingsActivity extends Activity {
   SeekBar seek=new SeekBar(this);seek.setMax(max-min);seek.setProgress(Math.max(0,Math.min(max-min,prefs.getInt(key,def)-min)));box.addView(seek);
   seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int progress,boolean fromUser){int n=min+progress;value.setText(n+unit);if(fromUser)prefs.edit().putInt(key,n).apply();}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
  }
+ private void addAccentPicker(LinearLayout root){
+  LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);
+  LinearLayout texts=new LinearLayout(this);texts.setOrientation(1);box.addView(texts,new LinearLayout.LayoutParams(0,-2,1));
+  texts.addView(label("RGB accent colour",15,Color.WHITE,true));
+  TextView value=label(accentName(prefs.getInt("accent_index",0)),12,0xFF9AA8C4,false);LinearLayout.LayoutParams vp=lp(-1,-2);vp.topMargin=dp(3);texts.addView(value,vp);
+  Button change=new Button(this);change.setText("CHANGE");change.setTextSize(11);box.addView(change);
+  change.setOnClickListener(v->{int n=(prefs.getInt("accent_index",0)+1)%5;prefs.edit().putInt("accent_index",n).putInt("accent_color",accentColor(n)).apply();value.setText(accentName(n));});
+ }
+ private String accentName(int i){return new String[]{"Cyan","Violet","Magenta","Amber","Emerald"}[Math.max(0,Math.min(4,i))];}
+ private int accentColor(int i){return new int[]{0xFF00D9FF,0xFF8A5CFF,0xFFFF3D9A,0xFFFFC247,0xFF42E695}[Math.max(0,Math.min(4,i))];}
  private void addThemePicker(LinearLayout root){LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);LinearLayout texts=new LinearLayout(this);texts.setOrientation(1);box.addView(texts,new LinearLayout.LayoutParams(0,-2,1));texts.addView(label("Keyboard color theme",15,Color.WHITE,true));themeValue=label(themeName(prefs.getInt("theme_index",0)),12,0xFF9AA8C4,false);LinearLayout.LayoutParams sub=lp(-1,-2);sub.topMargin=dp(3);texts.addView(themeValue,sub);Button change=new Button(this);change.setText("CHANGE");change.setTextSize(11);box.addView(change);change.setOnClickListener(v->{int n=(prefs.getInt("theme_index",0)+1)%3;prefs.edit().putInt("theme_index",n).apply();themeValue.setText(themeName(n));});}
  private String themeName(int i){return i==1?"Steel Silver":i==2?"Ocean RGB":"Midnight RGB";}
  private void section(LinearLayout root,String s){TextView t=label(s,11,cyan,true);LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(25);p.bottomMargin=dp(8);root.addView(t,p);}
