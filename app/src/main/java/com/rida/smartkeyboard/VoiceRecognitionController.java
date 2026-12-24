@@ -60,6 +60,10 @@ public final class VoiceRecognitionController {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag);
+            // Request on-device/service language detection where supported so Bangla and English
+            // can both be recognized without switching the keyboard layout first.
+            intent.putExtra("android.speech.extra.LANGUAGE_DETECTION_ALLOWED", true);
+            intent.putExtra("android.speech.extra.LANGUAGE_DETECTION_PREFERRED_LANGUAGES", new String[]{"bn-BD", "en-US"});
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
             recognizer.startListening(intent);
