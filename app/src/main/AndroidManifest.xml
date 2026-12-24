@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
- <uses-permission android:name="android.permission.VIBRATE"/>
+ <uses-permission android:name="android.permission.VIBRATE"/><uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <application android:allowBackup="false" android:label="RIDA Smart Keyboard" android:supportsRtl="true" android:theme="@android:style/Theme.Material.NoActionBar">
   <activity android:name=".VoiceTypingActivity" android:exported="false" android:label="Voice Typing"/>
   <activity android:name=".SettingsActivity" android:exported="false" android:label="Keyboard Settings"/>
