@@ -41,7 +41,7 @@ public class SettingsActivity extends Activity {
   LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);
   box.addView(label("On-device privacy",15,Color.WHITE,true));
   TextView status=label("Network permission: not requested by this app",12,0xFF7EE7C4,true);LinearLayout.LayoutParams st=lp(-1,-2);st.topMargin=dp(8);box.addView(status,st);
-  TextView details=label("RIDA does not include an account, analytics or cloud-sync feature. Keyboard text is sent to the app you are typing in through Android's Input Method framework. Theme and preference choices are stored locally on this device.",12,0xFF9AA8C4,false);LinearLayout.LayoutParams dt=lp(-1,-2);dt.topMargin=dp(7);box.addView(details,dt);
+  TextView details=label("RIDA does not include an account, analytics or cloud-sync feature. Typed text is delivered to the app you are typing in through Android's Input Method framework. Theme and preference choices are stored locally. Voice typing uses the Android speech-recognition service you have installed; that provider may process audio under its own privacy policy.",12,0xFF9AA8C4,false);LinearLayout.LayoutParams dt=lp(-1,-2);dt.topMargin=dp(7);box.addView(details,dt);
   TextView reminder=label("Avoid entering passwords or sensitive information into untrusted apps. Android may show a system warning when enabling a third-party keyboard.",11,0xFFFFC777,false);LinearLayout.LayoutParams rt=lp(-1,-2);rt.topMargin=dp(10);box.addView(reminder,rt);
  }
  private void addSeekBar(LinearLayout root,String title,String key,int min,int max,int def,String unit){
