@@ -18,6 +18,7 @@ import android.content.SharedPreferences;
 public class SettingsActivity extends Activity {
  private final int bg=Color.rgb(12,16,29),panel=Color.rgb(24,30,48),cyan=Color.rgb(0,220,255);
  private SharedPreferences prefs;private TextView themeValue;
+ @Override protected void onResume(){super.onResume();RidaKeyboardService service=RidaKeyboardService.getActiveService();if(service!=null)service.refreshAppearance();}
  @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(22),dp(20),dp(20));root.setBackgroundColor(bg);
   TextView back=label("‹  BACK",14,cyan,true);root.addView(back);back.setOnClickListener(v->finish());
@@ -26,10 +27,10 @@ public class SettingsActivity extends Activity {
   section(root,"APPEARANCE & THEMES");addThemePicker(root);addColorCustomization(root,"Keyboard background","custom_background_color",true);addColorCustomization(root,"Keycap colour","custom_key_color",false);addAccentPicker(root);
   section(root,"TYPING FEEDBACK");addSwitch(root,"Key sound","Play a click sound when typing","key_sound",false);addSwitch(root,"Key vibration","Vibrate when a key is pressed","key_vibration",false);
   section(root,"SMART INPUT");addSwitch(root,"Emoji keyboard","Show the emoji button on the keyboard toolbar","emoji_enabled",true);addSwitch(root,"Word suggestions","Show local suggestions while typing","suggestions_enabled",true);addSwitch(root,"Autocorrect","Apply basic local corrections for common words","autocorrect_enabled",true);
-  section(root,"ADVANCED PERSONALIZATION");addSwitch(root,"Animated chrome reflection","Subtle metallic light response (no rainbow cycling)","rgb_animation",false);addSeekBar(root,"Key sound volume","key_sound_volume",0,100,50,"%");addSeekBar(root,"Animation speed","animation_speed",50,150,100,"%");addSeekBar(root,"Keyboard height", "key_height", 38, 58, 47, " dp");addSeekBar(root,"Key spacing","key_spacing",0,6,2," dp");addSeekBar(root,"Keyboard opacity","keyboard_opacity",65,100,100,"%");
+  section(root,"ADVANCED PERSONALIZATION");addSwitch(root,"Animated chrome reflection","Subtle metallic light response (no rainbow cycling)","rgb_animation",false);addSeekBar(root,"Key sound volume","key_sound_volume",0,100,50,"%");addSeekBar(root,"Animation speed","animation_speed",50,150,100,"%");addSeekBar(root,"Animation size","animation_size",50,150,100,"%");addSeekBar(root,"Overall keyboard size","keyboard_size",85,120,100,"%");addSeekBar(root,"Key size / height", "key_height", 42, 64, 54, " dp");addSeekBar(root,"Key spacing","key_spacing",0,6,2," dp");addSeekBar(root,"Keyboard opacity","keyboard_opacity",65,100,100,"%");
   section(root,"KEYBOARD PREVIEW");addKeyboardPreview(root);
   section(root,"PRIVACY & SECURITY");addPrivacyPanel(root);
-  TextView note=label("Settings are saved automatically. Reopen the keyboard to apply appearance changes.",12,0xFF8492AD,false);LinearLayout.LayoutParams nl=lp(-1,-2);nl.topMargin=dp(22);root.addView(note,nl);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(root);setContentView(scroll);
+  TextView note=label("Settings save automatically. Keyboard size, key height and animation controls apply immediately when RIDA is active.",12,0xFF8492AD,false);LinearLayout.LayoutParams nl=lp(-1,-2);nl.topMargin=dp(22);root.addView(note,nl);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(root);setContentView(scroll);
  }
  private void addKeyboardPreview(LinearLayout root){
   LinearLayout box=card();box.setTag("rida_live_preview");int theme=Math.max(0,Math.min(4,prefs.getInt("theme_index",0)));int previewBg=prefs.getInt("custom_background_color",new int[]{0xFF171B27,0xFFE9EDF3,0xFF10131D,0xFF0B2638,0xFF2B1724}[theme]);box.setBackground(shape(previewBg));LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);
