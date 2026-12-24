@@ -32,7 +32,35 @@ public class RidaKeyboardService extends InputMethodService {
  private static RidaKeyboardService activeService;
  public static RidaKeyboardService getActiveService(){return activeService;}
  public void commitVoiceText(String value){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(value,1);}
- private void clipboard(String action){InputConnection ic=getCurrentInputConnection();if(ic==null)return;switch(action){case "cut":ic.performContextMenuAction(android.R.id.cut);break;case "copy":ic.performContextMenuAction(android.R.id.copy);break;case "paste":ic.performContextMenuAction(android.R.id.paste);break;case "undo":long now=android.os.SystemClock.uptimeMillis();ic.sendKeyEvent(new android.view.KeyEvent(now,now,android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_Z,0,android.view.KeyEvent.META_CTRL_ON));ic.sendKeyEvent(new android.view.KeyEvent(now,now,android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_Z,0,android.view.KeyEvent.META_CTRL_ON));break;}}
+ private void clipboard(String action){
+  InputConnection ic=getCurrentInputConnection();if(ic==null)return;
+  android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+  try{
+   switch(action){
+    case "cut":case "copy":
+     CharSequence selected=ic.getSelectedText(0);
+     if(selected!=null&&selected.length()>0){
+      if(cm!=null)cm.setPrimaryClip(android.content.ClipData.newPlainText("RIDA",selected));
+      if(action.equals("cut"))ic.commitText("",1);
+     }else ic.performContextMenuAction(action.equals("cut")?android.R.id.cut:android.R.id.copy);
+     break;
+    case "paste":
+     if(cm!=null&&cm.hasPrimaryClip()&&cm.getPrimaryClip().getItemCount()>0){
+      CharSequence clip=cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+      if(clip!=null)ic.commitText(clip,1);
+     }else ic.performContextMenuAction(android.R.id.paste);
+     break;
+    case "undo":
+     long now=android.os.SystemClock.uptimeMillis();
+     ic.sendKeyEvent(new android.view.KeyEvent(now,now,android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_Z,0,android.view.KeyEvent.META_CTRL_ON));
+     ic.sendKeyEvent(new android.view.KeyEvent(now,now,android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_Z,0,android.view.KeyEvent.META_CTRL_ON));
+     break;
+   }
+  }catch(RuntimeException ignored){
+   int menu=action.equals("cut")?android.R.id.cut:action.equals("copy")?android.R.id.copy:action.equals("paste")?android.R.id.paste:android.R.id.selectAll;
+   ic.performContextMenuAction(menu);
+  }
+ }
  private static final String[][] EN={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"⇧","z","x","c","v","b","n","m","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
  private static final String[][] BN={{"ৌ","ৈ","া","ী","ূ","ব","হ","গ","দ","জ"},{"ো","ে","্","ি","ু","প","র","ক","ত"},{"⇧","ং","ম","ন","স","ল","য","য়","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
  private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"=\\<","*","\\u0022","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
@@ -98,8 +126,8 @@ public class RidaKeyboardService extends InputMethodService {
  }
  private void updateSuggestions(int accent){
   if(suggestionRow==null)return;suggestionRow.removeAllViews();if(phoneticBuffer.isEmpty())return;
-  String primary=avro(phoneticBuffer);String[] choices={primary,phoneticBuffer,phoneticBuffer.equals("ami")?"আমি":primary};
-  for(String choice:choices){TextView chip=new TextView(this);chip.setText(choice);chip.setTextColor(Color.WHITE);chip.setTextSize(13);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(10),0,dp(10),0);chip.setBackground(keyDrawable(0xFF263449,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);cp.setMargins(dp(2),0,dp(2),0);suggestionRow.addView(chip,cp);chip.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){ic.commitText(choice,1);phoneticBuffer="";}updateSuggestions(activeAccent);});}
+  String[] choices=BengaliTransliterator.suggestions(phoneticBuffer);
+  for(String choice:choices){TextView chip=new TextView(this);chip.setText(choice);chip.setTextColor(Color.WHITE);chip.setTextSize(13);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(8),0,dp(8),0);chip.setBackground(keyDrawable(0xFF263449,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);cp.setMargins(dp(2),0,dp(2),0);suggestionRow.addView(chip,cp);chip.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){ic.commitText(choice,1);phoneticBuffer="";}updateSuggestions(activeAccent);});}
  }
  private void commitPhonetic(InputConnection ic){if(ic!=null&&!phoneticBuffer.isEmpty()){String converted=avro(phoneticBuffer);if(prefs.getBoolean("autocorrect_enabled",true)){String w=phoneticBuffer.toLowerCase();if(w.equals("teh"))converted="তে";else if(w.equals("ami"))converted="আমি";else if(w.equals("tumi"))converted="তুমি";}ic.commitText(converted,1);phoneticBuffer="";}}
  private String avro(String raw){return BengaliTransliterator.convert(raw);}
