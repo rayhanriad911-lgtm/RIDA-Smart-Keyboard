@@ -60,7 +60,8 @@ public class RidaKeyboardService extends InputMethodService {
      break;
    }
   }catch(RuntimeException ignored){
-   int menu=action.equals("cut")?android.R.id.cut:action.equals("copy")?android.R.id.copy:action.equals("paste")?android.R.id.paste:android.R.id.selectAll;
+   if(action.equals("undo"))return;
+   int menu=action.equals("cut")?android.R.id.cut:action.equals("copy")?android.R.id.copy:android.R.id.paste;
    ic.performContextMenuAction(menu);
   }
  }
