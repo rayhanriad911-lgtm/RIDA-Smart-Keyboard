@@ -13,6 +13,6 @@ public class BengaliTransliteratorTest {
     }
     @Test public void handlesEmptyAndUnknownInput() {
         assertEquals("", BengaliTransliterator.convert(""));
-        assertEquals("xyz", BengaliTransliterator.convert("xyz"));
+        assertEquals("@", BengaliTransliterator.convert("@"));
     }
 }
