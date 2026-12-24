@@ -96,7 +96,7 @@ if(!sensitiveField)addTool(toolbar,voiceOpen?"⌨":"🎙",()->{voiceOpen=!voiceO
   }
   startRgbAnimation();
  }
- private static final String[] EMOJI_CATEGORIES={"😀 Smileys","👋 People","🐻 Animals","🍎 Food","⚽ Activities","🚗 Travel","💡 Objects","❤️ Symbols","🏳️ Flags"};
+ private static final String[] EMOJI_CATEGORIES={"◷ Recent","😀 Smileys","👋 People","🐻 Animals","🍎 Food","⚽ Activities","🚗 Travel","💡 Objects","❤️ Symbols","🏳️ Flags"};
  private static final String[][] EMOJI_DATA={
   {"😀","😃","😄","😁","😆","😅","😂","🤣","🥲","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐","🤨","😐","😑","😶","🫥","😏","😒","🙄","😬","😮‍💨","🤥","😌","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🤧","🥵","🥶","🥴","😵","🤯","🤠","🥳","🥸","😎","🤓","🧐","😕","🫤","😟","🙁","☹️","😮","😯","😲","😳","🥺","🥹","😦","😧","😨","😰","😥","😢","😭","😱","😖","😣","😞","😓","😩","😫","🥱","😤","😡","😠","🤬","😈","👿","💀","☠️","💩","🤡","👻","👽","👾","🤖","🎃","😺","😸","😹","😻","😼","😽","🙀","😿","😾"},
   {"👋","🤚","🖐️","✋","🖖","🫱","🫲","🫳","🫴","🫷","🫸","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","🖕","👇","☝️","🫵","👍","👎","✊","👊","🤛","🤜","👏","🙌","🫶","👐","🤲","🤝","🙏","✍️","💅","🤳","💪","🦾","🦿","🦵","🦶","👂","🦻","👃","🧠","🫀","🫁","🦷","🦴","👀","👁️","👅","👄","🫦","👶","🧒","👦","👧","🧑","👱","👨","🧔","🧔‍♂️","🧔‍♀️","👨‍🦰","👨‍🦱","👨‍🦳","👨‍🦲","👩","👩‍🦰","👩‍🦱","👩‍🦳","👩‍🦲","🧓","👴","👵","🙍","🙎","🙅","🙆","💁","🙋","🧏","🙇","🤦","🤷","🧑‍⚕️","👨‍⚕️","👩‍⚕️","🧑‍🎓","👨‍🎓","👩‍🎓","🧑‍🏫","👨‍🏫","👩‍🏫","🧑‍⚖️","👨‍⚖️","👩‍⚖️","🧑‍🌾","👨‍🌾","👩‍🌾","🧑‍🍳","👨‍🍳","👩‍🍳","🧑‍🔧","👨‍🔧","👩‍🔧","🧑‍🏭","👨‍🏭","👩‍🏭","🧑‍💻","👨‍💻","👩‍💻","🧑‍💼","👨‍💼","👩‍💼","🧑‍🔬","👨‍🔬","👩‍🔬","🧑‍🎤","👨‍🎤","👩‍🎤","🧑‍🎨","👨‍🎨","👩‍🎨","🧑‍✈️","👨‍✈️","👩‍✈️","🧑‍🚀","👨‍🚀","👩‍🚀","🧑‍🚒","👨‍🚒","👩‍🚒","👮","🕵️","💂","🥷","👷","🤴","👸","👳","👲","🧕","🤵","👰","🤰","🫃","🫄","🤱","👼","🎅","🤶","🧑‍🎄","🦸","🦹","🧙","🧚","🧛","🧜","🧝","🧞","🧟","💆","💇","🚶","🧍","🧎","🏃","💃","🕺","🕴️","👯","🧖","🧗","🧘","🛀","🛌","🧑‍🤝‍🧑","👭","👫","👬","💏","💑","👪","🗣️","👤","👥"} ,
@@ -123,14 +123,28 @@ if(!sensitiveField)addTool(toolbar,voiceOpen?"⌨":"🎙",()->{voiceOpen=!voiceO
   View old=keyboard.findViewWithTag("rida_emoji_scroll");if(old!=null)keyboard.removeView(old);
   ScrollView scroll=new ScrollView(this);scroll.setTag("rida_emoji_scroll");scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(true);
   LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(2),dp(3),dp(2),dp(3));
-  String[] values=EMOJI_DATA[category];
+  String[] values=category==0?getRecentEmojis():EMOJI_DATA[Math.max(0,Math.min(category-1,EMOJI_DATA.length-1))];
   for(int i=0;i<values.length;i+=8){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(44));rp.bottomMargin=dp(2);grid.addView(row,rp);
-   for(int j=i;j<Math.min(i+8,values.length);j++){final String em=values[j];TextView cell=new TextView(this);cell.setText(em);cell.setTextSize(23);cell.setGravity(Gravity.CENTER);cell.setBackground(keyDrawable(0xFFF4F4F5,accent));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-1,1);ep.setMargins(dp(1),0,dp(1),0);row.addView(cell,ep);cell.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);});}
+   for(int j=i;j<Math.min(i+8,values.length);j++){final String em=values[j];TextView cell=new TextView(this);cell.setText(em);cell.setTextSize(23);cell.setGravity(Gravity.CENTER);cell.setBackground(keyDrawable(0xFFF4F4F5,accent));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-1,1);ep.setMargins(dp(1),0,dp(1),0);row.addView(cell,ep);cell.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);recordRecentEmoji(em);});}
   }
   scroll.addView(grid);int insertAt=keyboard.getChildCount()-1;keyboard.addView(scroll,insertAt,new LinearLayout.LayoutParams(-1,0,1f));
  }
 
- private void addVoicePanel(int accent){
+
+ private String[] getRecentEmojis(){
+  String raw=prefs.getString("recent_emojis","");
+  if(raw.isEmpty())return new String[0];
+  return raw.split("\\|");
+ }
+ private void recordRecentEmoji(String emoji){
+  java.util.LinkedHashSet<String> recent=new java.util.LinkedHashSet<>();
+  recent.add(emoji);
+  for(String old:getRecentEmojis()){if(recent.size()<30)recent.add(old);}
+  StringBuilder value=new StringBuilder();
+  for(String item:recent){if(value.length()>0)value.append('|');value.append(item);}
+  prefs.edit().putString("recent_emojis",value.toString()).apply();
+ }
+\n private void addVoicePanel(int accent){
   LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);panel.setPadding(dp(12),dp(6),dp(12),dp(6));keyboard.addView(panel,new LinearLayout.LayoutParams(-1,dp(185)));
   TextView mic=new TextView(this);mic.setText("🎙");mic.setTextSize(32);mic.setGravity(Gravity.CENTER);panel.addView(mic,new LinearLayout.LayoutParams(-1,dp(42)));
   voiceStatus=new TextView(this);voiceStatus.setText("Tap Start to begin voice typing");voiceStatus.setTextColor(0xFF34363D);voiceStatus.setGravity(Gravity.CENTER);panel.addView(voiceStatus,new LinearLayout.LayoutParams(-1,dp(30)));
