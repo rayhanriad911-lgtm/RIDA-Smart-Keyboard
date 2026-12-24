@@ -18,6 +18,7 @@ public class BengaliTransliteratorTest {
         assertEquals("কর", BengaliTransliterator.convert("kor"));
         assertEquals("বসেন", BengaliTransliterator.convert("bosen"));
         assertEquals("ক", BengaliTransliterator.convert("ko")); // Avro implicit অ rule
+        assertEquals("ড", BengaliTransliterator.convert("D")); // Avro Shift-specific consonant
     }
     @Test public void convertsFullPhraseAndPreservesSpaces() {
         assertEquals("আমার সোনার বাংলা", BengaliTransliterator.convert("amar sonar bangla"));
