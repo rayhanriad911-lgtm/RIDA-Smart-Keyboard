@@ -1,5 +1,8 @@
 package com.rida.smartkeyboard;
 import android.content.SharedPreferences;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import java.util.ArrayList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -22,6 +25,8 @@ public class RidaKeyboardService extends InputMethodService {
  private LinearLayout keyboard;
  private SharedPreferences prefs;
  private String phoneticBuffer="";
+ private final ArrayList<GradientDrawable> keyDrawables=new ArrayList<>();
+ private ValueAnimator rgbAnimator;
  private static RidaKeyboardService activeService;
  public static RidaKeyboardService getActiveService(){return activeService;}
  public void commitVoiceText(String value){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(value,1);}
@@ -32,11 +37,11 @@ public class RidaKeyboardService extends InputMethodService {
  private static final String[][] SYM={{"~","\\u0060","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
 
  @Override public void onCreate(){super.onCreate();activeService=this;}
- @Override public void onDestroy(){if(activeService==this)activeService=null;super.onDestroy();}
+ @Override public void onDestroy(){if(rgbAnimator!=null)rgbAnimator.cancel();if(activeService==this)activeService=null;super.onDestroy();}
  @Override public View onCreateInputView(){keyboard=new LinearLayout(this);keyboard.setOrientation(1);keyboard.setPadding(dp(6),dp(8),dp(6),dp(8));rebuild();return keyboard;}
  @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);if(keyboard!=null){prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);bangla=prefs.getBoolean("language_bangla",false);rebuild();}}
  private void rebuild(){
-  if(keyboard==null)return;prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);keyboard.removeAllViews();
+  if(keyboard==null)return;if(rgbAnimator!=null){rgbAnimator.cancel();rgbAnimator=null;}keyDrawables.clear();prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);keyboard.removeAllViews();
   int theme=prefs.getInt("theme_index",0);boolean dark=prefs.getBoolean("dark_theme",true);int bg=!dark?0xFFE9EEF5:theme==2?0xFF101827:0xFF10131D;int key=!dark?0xFF526176:theme==2?0xFF183C45:0xFF263449;int accent=prefs.getBoolean("rgb_enabled",true)?0xFF00D9FF:0xFF8A9BB5;
   keyboard.setBackground(metal(bg,accent));keyboard.setAlpha(Math.max(.65f,Math.min(1f,prefs.getInt("keyboard_opacity",100)/100f)));
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
@@ -49,14 +54,22 @@ public class RidaKeyboardService extends InputMethodService {
   for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(prefs.getInt("key_height",47)));rp.bottomMargin=dp(prefs.getInt("key_spacing",2)+3);keyboard.addView(line,rp);
    for(String token:row){String shown=token.equals("space")?"English / বাংলা":token;Button b=makeKey(shown,key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC ⇧ ⌫ =\\<".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(prefs.getInt("key_spacing",2)),0,dp(prefs.getInt("key_spacing",2)),0);line.addView(b,kp);b.setOnClickListener(v->press(token));if(token.equals("x")||token.equals("c")||token.equals("z")||token.equals("v")){b.setOnLongClickListener(v->{clipboard(token.equals("x")?"cut":token.equals("c")?"copy":token.equals("z")?"undo":"paste");feedback();return true;});}}
   }
+  startRgbAnimation();
  }
  private void addEmojiPanel(int accent){
   String[] es={"😀","😁","😂","🤣","😊","😍","🥰","😘","😎","😭","😡","👍","👎","👏","🙏","❤️","💕","🔥","🎉","🌹","🍔","🍕","☕","⚽","🚗","🐱","🐶","🌈","⭐","💯"};
   LinearLayout line=null;for(int i=0;i<es.length;i++){if(i%5==0){line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(48));rp.bottomMargin=dp(4);keyboard.addView(line,rp);}final String em=es[i];Button b=makeKey(em,0xFF263449,accent,22);line.addView(b,new LinearLayout.LayoutParams(0,-1,1));b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);});}
   LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(44)));Button back=makeKey("⌫",0xFF263449,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});Button done=makeKey("ABC",0xFF263449,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
  }
+ private void startRgbAnimation(){
+  if(!prefs.getBoolean("rgb_animation",true)||!prefs.getBoolean("rgb_enabled",true)||keyDrawables.isEmpty())return;
+  int[] colors={0xFF00D9FF,0xFF8A5CFF,0xFFFF3D9A,0xFFFFC247,0xFF42E695,0xFF00D9FF};
+  rgbAnimator=ValueAnimator.ofObject(new ArgbEvaluator(),toObjects(colors));rgbAnimator.setDuration(5200);rgbAnimator.setRepeatCount(ValueAnimator.INFINITE);rgbAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
+  rgbAnimator.addUpdateListener(a->{int color=(Integer)a.getAnimatedValue();for(GradientDrawable d:keyDrawables)d.setStroke(dp(1),color);});rgbAnimator.start();
+ }
+ private Integer[] toObjects(int[] values){Integer[] out=new Integer[values.length];for(int i=0;i<values.length;i++)out[i]=values[i];return out;}
  private void addTool(LinearLayout row,String s,Runnable r){TextView t=new TextView(this);t.setText(s);t.setTextSize(18);t.setGravity(Gravity.CENTER);t.setTextColor(Color.WHITE);row.addView(t,new LinearLayout.LayoutParams(dp(42),-1));t.setOnClickListener(v->r.run());}
- private Button makeKey(String s,int color,int accent,int size){Button b=new Button(this);b.setText(s);b.setTextSize(size);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));b.setBackground(keyDrawable(color,accent));b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();v.animate().translationY(dp(3)).scaleX(.97f).scaleY(.97f).setDuration(55).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(new OvershootInterpolator(1.25f)).start();}return false;});return b;}
+ private Button makeKey(String s,int color,int accent,int size){Button b=new Button(this);b.setText(s);b.setTextSize(size);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));GradientDrawable keyShape=keyDrawable(color,accent);keyDrawables.add(keyShape);b.setBackground(keyShape);b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();v.animate().translationY(dp(3)).scaleX(.97f).scaleY(.97f).setDuration(55).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(new OvershootInterpolator(1.25f)).start();}return false;});return b;}
  private void press(String token){InputConnection ic=getCurrentInputConnection();if(ic==null)return;feedback();
   switch(token){case "⇧":shifted=!shifted;rebuild();return;case "⌫":if(!phoneticBuffer.isEmpty()&&!bangla){phoneticBuffer=phoneticBuffer.substring(0,phoneticBuffer.length()-1);if(phoneticBuffer.isEmpty())ic.finishComposingText();else ic.setComposingText(avro(phoneticBuffer),1);}else ic.deleteSurroundingText(1,0);return;
    case "↵":commitPhonetic(ic);EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("\n",1);}else ic.commitText("\n",1);return;
