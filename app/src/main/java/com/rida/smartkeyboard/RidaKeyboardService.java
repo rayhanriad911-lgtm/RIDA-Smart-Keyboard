@@ -21,11 +21,18 @@ public class RidaKeyboardService extends InputMethodService {
  private boolean bangla=false, shifted=false, numberMode=false, symbols=false, emojiOpen=false;
  private LinearLayout keyboard;
  private SharedPreferences prefs;
+ private String phoneticBuffer="";
+ private static RidaKeyboardService activeService;
+ public static RidaKeyboardService getActiveService(){return activeService;}
+ public void commitVoiceText(String value){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(value,1);}
+ private void clipboard(String action){InputConnection ic=getCurrentInputConnection();if(ic==null)return;switch(action){case "cut":ic.performContextMenuAction(android.R.id.cut);break;case "copy":ic.performContextMenuAction(android.R.id.copy);break;case "paste":ic.performContextMenuAction(android.R.id.paste);break;case "undo":ic.performContextMenuAction(0x01020000);break;}}
  private static final String[][] EN={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"⇧","z","x","c","v","b","n","m","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
  private static final String[][] BN={{"ৌ","ৈ","া","ী","ূ","ব","হ","গ","দ","জ"},{"ো","ে","্","ি","ু","প","র","ক","ত"},{"⇧","ং","ম","ন","স","ল","য","য়","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
  private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"=\\<","*","\\u0022","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
  private static final String[][] SYM={{"~","\\u0060","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
 
+ @Override public void onCreate(){super.onCreate();activeService=this;}
+ @Override public void onDestroy(){if(activeService==this)activeService=null;super.onDestroy();}
  @Override public View onCreateInputView(){keyboard=new LinearLayout(this);keyboard.setOrientation(1);keyboard.setPadding(dp(6),dp(8),dp(6),dp(8));rebuild();return keyboard;}
  @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);if(keyboard!=null){prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);bangla=prefs.getBoolean("language_bangla",false);rebuild();}}
  private void rebuild(){
@@ -35,11 +42,12 @@ public class RidaKeyboardService extends InputMethodService {
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
   TextView brand=new TextView(this);brand.setText("RIDA  •  "+(bangla?"বাংলা":"EN"));brand.setTextColor(accent);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);toolbar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
   if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;rebuild();});
+  addTool(toolbar,"✂",()->clipboard("cut"));addTool(toolbar,"⧉",()->clipboard("copy"));addTool(toolbar,"▣",()->clipboard("paste"));addTool(toolbar,"↶",()->clipboard("undo"));addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   if(emojiOpen){addEmojiPanel(accent);return;}
   String[][] rows=symbols?SYM:numberMode?NUM:bangla?BN:EN;
   for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(47));rp.bottomMargin=dp(5);keyboard.addView(line,rp);
-   for(String token:row){String shown=token.equals("space")?"English / বাংলা":token;Button b=makeKey(shown,key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC ⇧ ⌫ =\\<".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(2),0,dp(2),0);line.addView(b,kp);b.setOnClickListener(v->press(token));}
+   for(String token:row){String shown=token.equals("space")?"English / বাংলা":token;Button b=makeKey(shown,key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC ⇧ ⌫ =\\<".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(2),0,dp(2),0);line.addView(b,kp);b.setOnClickListener(v->press(token));if(token.equals("x")||token.equals("c")||token.equals("z")||token.equals("v")){b.setOnLongClickListener(v->{clipboard(token.equals("x")?"cut":token.equals("c")?"copy":token.equals("z")?"undo":"paste");feedback();return true;});}}
   }
  }
  private void addEmojiPanel(int accent){
@@ -52,12 +60,14 @@ public class RidaKeyboardService extends InputMethodService {
  private void press(String token){InputConnection ic=getCurrentInputConnection();if(ic==null)return;feedback();
   switch(token){case "⇧":shifted=!shifted;rebuild();return;case "⌫":ic.deleteSurroundingText(1,0);return;
    case "↵":EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("\n",1);}else ic.commitText("\\n",1);return;
-   case "🌐":bangla=!bangla;numberMode=false;symbols=false;shifted=false;rebuild();return;case "space":ic.commitText(" ",1);return;
+   case "🌐":bangla=!bangla;numberMode=false;symbols=false;shifted=false;rebuild();return;case "space":if(!bangla&&prefs.getBoolean("avro_enabled",true)&&!phoneticBuffer.isEmpty()){ic.commitText(avro(phoneticBuffer)+" ",1);phoneticBuffer="";}else ic.commitText(" ",1);return;
    case "?123":numberMode=true;symbols=false;rebuild();return;case "=\\<":symbols=true;rebuild();return;case "ABC":numberMode=false;symbols=false;rebuild();return;
    case ",":ic.commitText(",",1);return;case ".":ic.commitText(".",1);return;
-   default:String out=token;if(!bangla&&shifted&&token.length()==1)out=token.toUpperCase();ic.commitText(out,1);if(shifted){shifted=false;rebuild();}
+   default:String out=token;if(!bangla&&prefs.getBoolean("avro_enabled",true)&&token.matches("[a-z]")){phoneticBuffer+=token;ic.setComposingText(avro(phoneticBuffer),1);return;}if(!bangla&&shifted&&token.length()==1)out=token.toUpperCase();ic.commitText(out,1);if(shifted){shifted=false;rebuild();}
   }
  }
+
+ private String avro(String raw){String w=raw.toLowerCase();String[] en={"ami","tumi","apni","valo","bhalo","bangla","kemon","achi","ache","korbo","koro","korte","amar","tomar","dhonnobad","hoy","na","ki","theke","jonno","ekta","eta","sob","manush"};String[] bn={"আমি","তুমি","আপনি","ভালো","ভালো","বাংলা","কেমন","আছি","আছে","করবো","করো","করতে","আমার","তোমার","ধন্যবাদ","হয়","না","কি","থেকে","জন্য","একটা","এটা","সব","মানুষ"};for(int i=0;i<en.length;i++)if(w.equals(en[i]))return bn[i];String[][] map={{"kh","খ"},{"gh","ঘ"},{"chh","ছ"},{"ch","চ"},{"jh","ঝ"},{"th","থ"},{"dh","ধ"},{"ph","ফ"},{"bh","ভ"},{"sh","শ"},{"ng","ং"},{"a","অ"},{"b","ব"},{"c","চ"},{"d","দ"},{"e","এ"},{"f","ফ"},{"g","গ"},{"h","হ"},{"i","ই"},{"j","জ"},{"k","ক"},{"l","ল"},{"m","ম"},{"n","ন"},{"o","ও"},{"p","প"},{"q","ক"},{"r","র"},{"s","স"},{"t","ত"},{"u","উ"},{"v","ভ"},{"w","ও"},{"x","ক্স"},{"y","য়"},{"z","জ"}};StringBuilder out=new StringBuilder();for(int i=0;i<w.length();){boolean hit=false;for(String[] pair:map){if(w.startsWith(pair[0],i)){out.append(pair[1]);i+=pair[0].length();hit=true;break;}}if(!hit){out.append(w.charAt(i));i++;}}return out.toString();}
  private void feedback(){if(prefs==null)prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);if(prefs.getBoolean("key_sound",false)){AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);if(am!=null)am.playSoundEffect(AudioManager.FX_KEY_CLICK);}if(prefs.getBoolean("key_vibration",false)){Vibrator v=(Vibrator)getSystemService(VIBRATOR_SERVICE);if(v!=null&&v.hasVibrator()){if(Build.VERSION.SDK_INT>=26)v.vibrate(android.os.VibrationEffect.createOneShot(18,45));else v.vibrate(18);}}}
  private GradientDrawable keyDrawable(int c,int a){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{blend(c,0xFF69798D,.22f),c,blend(c,0xFF05070B,.25f)});d.setCornerRadius(dp(13));d.setStroke(dp(1),a);return d;}
  private GradientDrawable metal(int c,int a){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{blend(c,0xFF8995A6,.18f),c,blend(c,0xFF000000,.25f)});d.setCornerRadius(dp(16));d.setStroke(dp(1),a);return d;}
