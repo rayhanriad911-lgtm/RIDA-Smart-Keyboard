@@ -37,10 +37,10 @@ public class MainActivity extends Activity {
 
         LinearLayout preview = card();
         LinearLayout.LayoutParams p=params(-1,-2); p.topMargin=dp(26); root.addView(preview,p);
-        TextView badge=text("●  RGB MECHANICAL EDITION",11,cyan,true); preview.addView(badge);
+        TextView badge=text("●  RETRO MECHANICAL EDITION",11,cyan,true); preview.addView(badge);
         TextView sample=text("RIDA  •  বাংলা  •  English",20,Color.WHITE,true);
         LinearLayout.LayoutParams sm=params(-1,-2); sm.topMargin=dp(13); preview.addView(sample,sm);
-        TextView hint=text("Premium dark look with a glowing accent",12,0xFF9AA8C4,false);
+        TextView hint=text("Chrome-rimmed typewriter keycaps with mechanical depth",12,0xFF9AA8C4,false);
         LinearLayout.LayoutParams hi=params(-1,-2); hi.topMargin=dp(7); preview.addView(hint,hi);
 
         TextView setup=text("GET STARTED",12,0xFF9AA8C4,true);
