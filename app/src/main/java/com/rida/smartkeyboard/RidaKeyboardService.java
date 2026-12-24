@@ -38,6 +38,12 @@ public class RidaKeyboardService extends InputMethodService {
  private static RidaKeyboardService activeService;
  public static RidaKeyboardService getActiveService(){return activeService;}
  public void commitVoiceText(String value){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(value,1);}
+ /** Reopens the inline voice panel after the permission bridge Activity returns. */
+ public void resumeInlineVoice(){
+  if(keyboard==null){voiceOpen=true;return;}
+  voiceOpen=true;emojiOpen=false;rebuild();
+  if(android.os.Build.VERSION.SDK_INT<23||checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED){startInlineVoice();}
+ }
  private void clipboard(String action){
   InputConnection ic=getCurrentInputConnection();if(ic==null)return;
   android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
