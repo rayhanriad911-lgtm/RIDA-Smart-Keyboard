@@ -9,6 +9,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import android.content.SharedPreferences;
 
 public class SettingsActivity extends Activity {
@@ -22,7 +23,9 @@ public class SettingsActivity extends Activity {
   section(root,"APPEARANCE & THEMES");addSwitch(root,"RGB glow effect","Accent lighting around the keys","rgb_enabled",true);addSwitch(root,"Dark mechanical theme","Use the dark keyboard appearance","dark_theme",true);addThemePicker(root);
   section(root,"TYPING FEEDBACK");addSwitch(root,"Key sound","Play a click sound when typing","key_sound",false);addSwitch(root,"Key vibration","Vibrate when a key is pressed","key_vibration",false);
   section(root,"SMART INPUT");addSwitch(root,"Emoji keyboard","Show the emoji button on the keyboard toolbar","emoji_enabled",true);
-  TextView note=label("Settings are saved automatically. Reopen the keyboard to apply appearance changes.",12,0xFF8492AD,false);LinearLayout.LayoutParams nl=lp(-1,-2);nl.topMargin=dp(22);root.addView(note,nl);setContentView(root);
+  section(root,"KEYBOARD PREVIEW");addKeyboardPreview(root);
+  section(root,"PRIVACY & SECURITY");addPrivacyPanel(root);
+  TextView note=label("Settings are saved automatically. Reopen the keyboard to apply appearance changes.",12,0xFF8492AD,false);LinearLayout.LayoutParams nl=lp(-1,-2);nl.topMargin=dp(22);root.addView(note,nl);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(root);setContentView(scroll);
  }
  private void addThemePicker(LinearLayout root){LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);LinearLayout texts=new LinearLayout(this);texts.setOrientation(1);box.addView(texts,new LinearLayout.LayoutParams(0,-2,1));texts.addView(label("Keyboard color theme",15,Color.WHITE,true));themeValue=label(themeName(prefs.getInt("theme_index",0)),12,0xFF9AA8C4,false);LinearLayout.LayoutParams sub=lp(-1,-2);sub.topMargin=dp(3);texts.addView(themeValue,sub);Button change=new Button(this);change.setText("CHANGE");change.setTextSize(11);box.addView(change);change.setOnClickListener(v->{int n=(prefs.getInt("theme_index",0)+1)%3;prefs.edit().putInt("theme_index",n).apply();themeValue.setText(themeName(n));});}
  private String themeName(int i){return i==1?"Steel Silver":i==2?"Ocean RGB":"Midnight RGB";}
