@@ -27,14 +27,14 @@ public class RidaKeyboardService extends InputMethodService {
  private static final String[][] SYM={{"~","\\u0060","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
 
  @Override public View onCreateInputView(){keyboard=new LinearLayout(this);keyboard.setOrientation(1);keyboard.setPadding(dp(6),dp(8),dp(6),dp(8));rebuild();return keyboard;}
- @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);if(keyboard!=null)rebuild();}
+ @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);if(keyboard!=null){prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);bangla=prefs.getBoolean("language_bangla",false);rebuild();}}
  private void rebuild(){
   if(keyboard==null)return;prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);keyboard.removeAllViews();
   int theme=prefs.getInt("theme_index",0);int bg=theme==1?0xFFE9EEF5:theme==2?0xFF101827:0xFF10131D;int key=theme==1?0xFF526176:theme==2?0xFF183C45:0xFF263449;int accent=prefs.getBoolean("rgb_enabled",true)?0xFF00D9FF:0xFF8A9BB5;
   keyboard.setBackground(metal(bg,accent));
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
   TextView brand=new TextView(this);brand.setText("RIDA  •  "+(bangla?"বাংলা":"EN"));brand.setTextColor(accent);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);toolbar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
-  addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;rebuild();});
+  if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;rebuild();});
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   if(emojiOpen){addEmojiPanel(accent);return;}
   String[][] rows=symbols?SYM:numberMode?NUM:bangla?BN:EN;
@@ -51,7 +51,7 @@ public class RidaKeyboardService extends InputMethodService {
  private Button makeKey(String s,int color,int accent,int size){Button b=new Button(this);b.setText(s);b.setTextSize(size);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));b.setBackground(keyDrawable(color,accent));b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();v.animate().translationY(dp(3)).scaleX(.97f).scaleY(.97f).setDuration(55).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(new OvershootInterpolator(1.25f)).start();}return false;});return b;}
  private void press(String token){InputConnection ic=getCurrentInputConnection();if(ic==null)return;feedback();
   switch(token){case "⇧":shifted=!shifted;rebuild();return;case "⌫":ic.deleteSurroundingText(1,0);return;
-   case "↵":EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("\\n",1);}else ic.commitText("\\n",1);return;
+   case "↵":EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("\n",1);}else ic.commitText("\\n",1);return;
    case "🌐":bangla=!bangla;numberMode=false;symbols=false;shifted=false;rebuild();return;case "space":ic.commitText(" ",1);return;
    case "?123":numberMode=true;symbols=false;rebuild();return;case "=\\<":symbols=true;rebuild();return;case "ABC":numberMode=false;symbols=false;rebuild();return;
    case ",":ic.commitText(",",1);return;case ".":ic.commitText(".",1);return;
