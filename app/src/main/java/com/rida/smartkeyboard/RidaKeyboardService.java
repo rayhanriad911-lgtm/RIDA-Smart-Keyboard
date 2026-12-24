@@ -67,6 +67,8 @@ public class RidaKeyboardService extends InputMethodService {
  private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\"","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
  private static final String[][] SYM={{"~","`","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
 
+ @Override public void onStartInput(EditorInfo attribute,boolean restarting){super.onStartInput(attribute,restarting);phoneticBuffer="";shifted=false;}
+ @Override public void onFinishInputView(boolean finishingInput){if(!phoneticBuffer.isEmpty()){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.finishComposingText();phoneticBuffer="";}super.onFinishInputView(finishingInput);}
  @Override public void onCreate(){super.onCreate();activeService=this;}
  @Override public void onDestroy(){if(rgbAnimator!=null)rgbAnimator.cancel();if(activeService==this)activeService=null;super.onDestroy();}
  @Override public View onCreateInputView(){keyboard=new LinearLayout(this);keyboard.setOrientation(1);keyboard.setPadding(dp(6),dp(8),dp(6),dp(8));rebuild();return keyboard;}
