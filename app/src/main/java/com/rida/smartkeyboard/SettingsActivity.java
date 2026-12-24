@@ -19,7 +19,7 @@ public class SettingsActivity extends Activity {
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(22),dp(20),dp(20));root.setBackgroundColor(bg);
   TextView back=label("‹  BACK",14,cyan,true);root.addView(back);back.setOnClickListener(v->finish());
   TextView title=label("RIDA Settings",27,Color.WHITE,true);LinearLayout.LayoutParams tl=lp(-1,-2);tl.topMargin=dp(15);root.addView(title,tl);root.addView(label("Personalize your typing experience.",13,0xFF9AA8C4,false));
-  section(root,"LANGUAGE");addSwitch(root,"Default language","Choose English or বাংলা as your preferred starting language","language_bangla",false);
+  section(root,"LANGUAGE");addSwitch(root,"Default language","Choose English or বাংলা as your preferred starting language","language_bangla",false);addSwitch(root,"Avro phonetic typing","Type Bangla with English letters (basic phonetic conversion)","avro_enabled",true);
   section(root,"APPEARANCE & THEMES");addSwitch(root,"RGB glow effect","Accent lighting around the keys","rgb_enabled",true);addSwitch(root,"Dark mechanical theme","Use the dark keyboard appearance","dark_theme",true);addThemePicker(root);
   section(root,"TYPING FEEDBACK");addSwitch(root,"Key sound","Play a click sound when typing","key_sound",false);addSwitch(root,"Key vibration","Vibrate when a key is pressed","key_vibration",false);
   section(root,"SMART INPUT");addSwitch(root,"Emoji keyboard","Show the emoji button on the keyboard toolbar","emoji_enabled",true);
