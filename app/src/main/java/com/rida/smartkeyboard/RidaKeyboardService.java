@@ -83,11 +83,11 @@ public class RidaKeyboardService extends InputMethodService {
    ic.performContextMenuAction(menu);
   }
  }
- private static final String[][] EN={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"⇧","z","x","c","v","b","n","m","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
- private static final String[][] BN={{"ৌ","ৈ","া","ী","ূ","ব","হ","গ","দ","জ"},{"ো","ে","্","ি","ু","প","র","ক","ত"},{"⇧","ং","ম","ন","স","ল","য","য়","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
- private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\"","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
- private static final String[][] BN_NUM={{"১","২","৩","৪","৫","৬","৭","৮","৯","০"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\\","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
- private static final String[][] SYM={{"~","`","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
+ private static final String[][] EN={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"⇧","z","x","c","v","b","n","m","⌫"},{"?123",",","🌐","space",".","?","↵"}};
+ private static final String[][] BN={{"ৌ","ৈ","া","ী","ূ","ব","হ","গ","দ","জ"},{"ো","ে","্","ি","ু","প","র","ক","ত"},{"⇧","ং","ম","ন","স","ল","য","য়","⌫"},{"?123",",","🌐","space",".","?","↵"}};
+ private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\"","'",":",";","!","?","⌫"},{"ABC",",","🌐","space",".","?","↵"}};
+ private static final String[][] BN_NUM={{"১","২","৩","৪","৫","৬","৭","৮","৯","০"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\\","'",":",";","!","?","⌫"},{"ABC",",","🌐","space",".","?","↵"}};
+ private static final String[][] SYM={{"~","`","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","🌐","space",".","?","↵"}};
 
  @Override public void onStartInput(EditorInfo attribute,boolean restarting){super.onStartInput(attribute,restarting);phoneticBuffer="";shifted=false;int cls=attribute==null?0:(attribute.inputType&InputType.TYPE_MASK_CLASS);int variation=attribute==null?0:(attribute.inputType&InputType.TYPE_MASK_VARIATION);sensitiveField=(cls==InputType.TYPE_CLASS_TEXT&&(variation==InputType.TYPE_TEXT_VARIATION_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))||(cls==InputType.TYPE_CLASS_NUMBER&&variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD);suggestionsAllowed=!sensitiveField&&(attribute==null||(attribute.inputType&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0);}
  @Override public void onFinishInputView(boolean finishingInput){if(!phoneticBuffer.isEmpty()){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.finishComposingText();phoneticBuffer="";}stopVoiceAndWaveform();voiceOpen=false;super.onFinishInputView(finishingInput);}
@@ -105,7 +105,7 @@ public class RidaKeyboardService extends InputMethodService {
   View toolSpacer=new View(this);toolbar.addView(toolSpacer,new LinearLayout.LayoutParams(0,-1,1f));
   if(voiceOpen)addVoiceWave(toolbar,accent);
   if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;voiceOpen=false;rebuild();});
-  if(!sensitiveField)addTool(toolbar,voiceOpen?"■":"🎙",this::toggleVoice);
+  if(!sensitiveField)addTool(toolbar,"🎙",this::toggleVoice);
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   if(emojiOpen){addEmojiPanel(accent);return;}if(suggestionsAllowed&&(inputMode==0||inputMode==2)&&prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
   String[][] rows=symbols?SYM:numberMode?(inputMode==1?BN_NUM:NUM):bangla?BN:EN;
