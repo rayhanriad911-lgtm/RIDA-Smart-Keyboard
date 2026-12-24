@@ -49,9 +49,9 @@ public class RidaKeyboardService extends InputMethodService {
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
   TextView brand=new TextView(this);brand.setText("RIDA  •  "+(bangla?"বাংলা":"EN"));brand.setTextColor(accent);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);toolbar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
   if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;rebuild();});
-  addTool(toolbar,"✂",()->clipboard("cut"));addTool(toolbar,"⧉",()->clipboard("copy"));addTool(toolbar,"▣",()->clipboard("paste"));addTool(toolbar,"↶",()->clipboard("undo"));addTool(toolbar,"ALL",()->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.performContextMenuAction(android.R.id.selectAll);});addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
+  addTool(toolbar,"✂",()->clipboard("cut"));addTool(toolbar,"⧉",()->clipboard("copy"));addTool(toolbar,"▣",()->clipboard("paste"));addTool(toolbar,"↶",()->clipboard("undo"));addTool(toolbar,"ALL",()->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.performContextMenuAction(android.R.id.selectAll);});addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).putExtra("rida_bangla",bangla).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
-  if(emojiOpen){addEmojiPanel(accent);return;}if(prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
+  if(emojiOpen){addEmojiPanel(accent);return;}addCursorControls(accent);if(prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
   String[][] rows=symbols?SYM:numberMode?NUM:bangla?BN:EN;
   for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(prefs.getInt("key_height",47)));rp.bottomMargin=dp(prefs.getInt("key_spacing",2)+3);keyboard.addView(line,rp);
    for(String token:row){String shown=token.equals("space")?"English / বাংলা":token;Button b=makeKey(shown,key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC ⇧ ⌫ =\\<".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(prefs.getInt("key_spacing",2)),0,dp(prefs.getInt("key_spacing",2)),0);line.addView(b,kp);b.setOnClickListener(v->press(token));if(token.equals("x")||token.equals("c")||token.equals("z")||token.equals("v")){b.setOnLongClickListener(v->{clipboard(token.equals("x")?"cut":token.equals("c")?"copy":token.equals("z")?"undo":"paste");feedback();return true;});}}
@@ -82,6 +82,17 @@ public class RidaKeyboardService extends InputMethodService {
   }
  }
 
+ private void addCursorControls(int accent){
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(30));rp.bottomMargin=dp(3);keyboard.addView(row,rp);
+  addCursorButton(row,"←",android.view.KeyEvent.KEYCODE_DPAD_LEFT,accent);
+  addCursorButton(row,"→",android.view.KeyEvent.KEYCODE_DPAD_RIGHT,accent);
+  addCursorButton(row,"↑",android.view.KeyEvent.KEYCODE_DPAD_UP,accent);
+  addCursorButton(row,"↓",android.view.KeyEvent.KEYCODE_DPAD_DOWN,accent);
+ }
+ private void addCursorButton(LinearLayout row,String label,int code,int accent){
+  TextView b=new TextView(this);b.setText(label);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setGravity(Gravity.CENTER);b.setBackground(keyDrawable(0xFF263449,accent));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),0,dp(3),0);row.addView(b,p);
+  b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){long n=android.os.SystemClock.uptimeMillis();ic.sendKeyEvent(new android.view.KeyEvent(n,n,android.view.KeyEvent.ACTION_DOWN,code,0));ic.sendKeyEvent(new android.view.KeyEvent(n,n,android.view.KeyEvent.ACTION_UP,code,0));}});
+ }
  private void addSuggestions(int accent){
   suggestionRow=new LinearLayout(this);suggestionRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(36));rp.bottomMargin=dp(4);keyboard.addView(suggestionRow,rp);updateSuggestions(accent);
  }
