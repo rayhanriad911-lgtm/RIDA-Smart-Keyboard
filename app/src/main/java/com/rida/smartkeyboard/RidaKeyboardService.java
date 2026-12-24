@@ -128,15 +128,11 @@ public class RidaKeyboardService extends InputMethodService {
  };
  private int emojiCategory=1;
  private void addEmojiPanel(int accent){
-  TextView heading=new TextView(this);heading.setText(EMOJI_CATEGORIES[Math.min(emojiCategory,EMOJI_CATEGORIES.length-1)].toUpperCase());heading.setTextColor(0xFF777B84);heading.setTextSize(12);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);heading.setPadding(dp(10),dp(2),dp(10),dp(2));keyboard.addView(heading,new LinearLayout.LayoutParams(-1,dp(24)));
-  HorizontalScrollView categories=new HorizontalScrollView(this);categories.setHorizontalScrollBarEnabled(false);
-  LinearLayout catRow=new LinearLayout(this);catRow.setGravity(Gravity.CENTER_VERTICAL);categories.addView(catRow);
-  for(int i=0;i<EMOJI_CATEGORIES.length;i++){final int index=i;TextView chip=new TextView(this);chip.setText(EMOJI_CATEGORIES[i]);chip.setTextSize(12);chip.setTextColor(0xFF292B30);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(12),0,dp(12),0);chip.setBackground(keyDrawable(0xFFF4F4F5,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(34));cp.setMargins(dp(3),0,dp(3),0);catRow.addView(chip,cp);chip.setOnClickListener(v->{emojiCategory=index;heading.setText(EMOJI_CATEGORIES[index].toUpperCase());showEmojiCategory(index,accent);});}
-  keyboard.addView(categories,new LinearLayout.LayoutParams(-1,dp(38)));
+  TextView heading=new TextView(this);heading.setText(EMOJI_CATEGORIES[Math.min(emojiCategory,EMOJI_CATEGORIES.length-1)].toUpperCase());heading.setTextColor(0xFF777B84);heading.setTextSize(12);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(dp(10),dp(2),dp(10),dp(2));keyboard.addView(heading,new LinearLayout.LayoutParams(-1,dp(26)));
   LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(42)));
-  Button back=makeKey("⌫",0xFFD92F42,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});
-  Button done=makeKey("ABC",0xFFF4F4F5,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
-  showEmojiCategory(1,accent);
+  for(int i=0;i<EmojiCatalog.ICONS.length;i++){final int index=i;TextView tab=new TextView(this);tab.setText(EmojiCatalog.ICONS[i]);tab.setTextSize(18);tab.setTextColor(0xFF34363D);tab.setGravity(Gravity.CENTER);tab.setBackground(keyDrawable(i==emojiCategory?0xFFD8DCE5:0xFFF4F4F5,accent));tab.setContentDescription(EMOJI_CATEGORIES[i]);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-1,1f);tp.setMargins(dp(1),0,dp(1),0);bottom.addView(tab,tp);tab.setOnClickListener(v->{emojiCategory=index;heading.setText(EMOJI_CATEGORIES[index].toUpperCase());for(int j=0;j<bottom.getChildCount()-1;j++)bottom.getChildAt(j).setBackground(keyDrawable(j==index?0xFFD8DCE5:0xFFF4F4F5,accent));showEmojiCategory(index,accent);});}
+  TextView back=new TextView(this);back.setText("⌫");back.setTextSize(18);back.setTextColor(0xFF292B30);back.setGravity(Gravity.CENTER);back.setBackground(keyDrawable(0xFFF4F4F5,accent));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(42),-1);bp.setMargins(dp(2),0,0,0);bottom.addView(back,bp);back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});
+  showEmojiCategory(emojiCategory,accent);
  }
  private void showEmojiCategory(int category,int accent){
   // Keep the picker inside the IME bounds; the scroll area never opens a full-screen activity.
