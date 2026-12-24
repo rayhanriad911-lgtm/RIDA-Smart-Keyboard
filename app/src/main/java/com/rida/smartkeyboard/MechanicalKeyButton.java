@@ -54,7 +54,6 @@ public class MechanicalKeyButton extends Button {
         canvas.drawRoundRect(new RectF(cx - dp(1.1f), 0, cx + dp(1.1f), h), dp(1), dp(1), paint);
 
         RectF cap = new RectF(cx-rx, cy-ry, cx+rx, cy+ry);
-        if (isPressed()) canvas.save();
         // Soft cast shadow under the keycap.
         paint.setShader(null);
         paint.setColor(0x55000000);
@@ -88,10 +87,8 @@ public class MechanicalKeyButton extends Button {
         paint.setColor(0x99FFFFFF);
         canvas.drawArc(inner, 195, 150, false, paint);
         paint.setStyle(Paint.Style.FILL);
-        if (isPressed()) canvas.restore();
 
         // Button draws the accessible, selectable text legend above our custom cap.
-        setTextColor(getText().toString().equals("⌫") ? Color.WHITE : legend);
         super.onDraw(canvas);
     }
 
