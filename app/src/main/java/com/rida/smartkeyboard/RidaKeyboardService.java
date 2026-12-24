@@ -94,17 +94,10 @@ public class RidaKeyboardService extends InputMethodService {
  }
  private void addEmojiPanel(int accent){
   String[] es={"😀","😁","😂","🤣","😊","😍","🥰","😘","😎","😭","😡","👍","👎","👏","🙏","❤️","💕","🔥","🎉","🌹","🍔","🍕","☕","⚽","🚗","🐱","🐶","🌈","⭐","💯"};
-  LinearLayout line=null;for(int i=0;i<es.length;i++){if(i%5==0){line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(48));rp.bottomMargin=dp(4);keyboard.addView(line,rp);}final String em=es[i];Button b=makeKey(em,0xFF263449,accent,22);line.addView(b,new LinearLayout.LayoutParams(0,-1,1));b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);});}
-  LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(44)));Button back=makeKey("⌫",0xFF263449,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});Button done=makeKey("ABC",0xFF263449,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
+  LinearLayout line=null;for(int i=0;i<es.length;i++){if(i%5==0){line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(48));rp.bottomMargin=dp(4);keyboard.addView(line,rp);}final String em=es[i];Button b=makeKey(em,0xFFF4F4F5,accent,22);line.addView(b,new LinearLayout.LayoutParams(0,-1,1));b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);});}
+  LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(44)));Button back=makeKey("⌫",0xFFD92F42,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});Button done=makeKey("ABC",0xFFF4F4F5,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
  }
- private void startRgbAnimation(){
-  // Reference style uses restrained chrome reflections, not animated rainbow RGB.
-  if(true)return;
-  if(!prefs.getBoolean("rgb_animation",false)||!prefs.getBoolean("rgb_enabled",false)||keyDrawables.isEmpty())return;
-  int[] colors={0xFF00D9FF,0xFF8A5CFF,0xFFFF3D9A,0xFFFFC247,0xFF42E695,0xFF00D9FF};
-  rgbAnimator=ValueAnimator.ofObject(new ArgbEvaluator(),toObjects(colors));rgbAnimator.setDuration(5200);rgbAnimator.setRepeatCount(ValueAnimator.INFINITE);rgbAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
-  rgbAnimator.addUpdateListener(a->{int color=(Integer)a.getAnimatedValue();for(GradientDrawable d:keyDrawables)d.setStroke(dp(1),color);});rgbAnimator.start();
- }
+ private void startRgbAnimation(){ /* Static chrome highlights replace rainbow RGB cycling. */ }
  private Integer[] toObjects(int[] values){Integer[] out=new Integer[values.length];for(int i=0;i<values.length;i++)out[i]=values[i];return out;}
  private void addTool(LinearLayout row,String s,Runnable r){TextView t=new TextView(this);t.setText(s);t.setTextSize(18);t.setGravity(Gravity.CENTER);t.setTextColor(0xFF292B30);row.addView(t,new LinearLayout.LayoutParams(dp(42),-1));t.setOnClickListener(v->r.run());}
  private Button makeKey(String s,int color,int accent,int size){MechanicalKeyButton b=new MechanicalKeyButton(this);b.setText(s);b.setTextSize(size);boolean dark=prefs.getBoolean("dark_theme",false);b.setTextColor(s.equals("⌫")?0xFFFFFFFF:(dark?0xFFF4F4F5:0xFF292B30));b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));b.setMechanicalColors(color,0xFF9FA5AC,dark?0xFFF4F4F5:0xFF292B30);b.setCameraDistance(dp(9000));b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();float cx=e.getX()/Math.max(1,v.getWidth())-.5f;float cy=e.getY()/Math.max(1,v.getHeight())-.5f;v.animate().translationY(dp(3)).scaleX(.96f).scaleY(.96f).rotationX(-cy*9f).rotationY(cx*9f).setDuration(65).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).rotationX(0).rotationY(0).setDuration(230).setInterpolator(new OvershootInterpolator(1.35f)).start();}return false;});return b;}
@@ -126,7 +119,7 @@ public class RidaKeyboardService extends InputMethodService {
   addCursorButton(row,"↓",android.view.KeyEvent.KEYCODE_DPAD_DOWN,accent);
  }
  private void addCursorButton(LinearLayout row,String label,int code,int accent){
-  TextView b=new TextView(this);b.setText(label);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setGravity(Gravity.CENTER);b.setBackground(keyDrawable(0xFF263449,accent));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),0,dp(3),0);row.addView(b,p);
+  TextView b=new TextView(this);b.setText(label);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setGravity(Gravity.CENTER);b.setBackground(keyDrawable(0xFFE6E7EC,accent));b.setTextColor(0xFF34363D);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),0,dp(3),0);row.addView(b,p);
   b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){long n=android.os.SystemClock.uptimeMillis();ic.sendKeyEvent(new android.view.KeyEvent(n,n,android.view.KeyEvent.ACTION_DOWN,code,0));ic.sendKeyEvent(new android.view.KeyEvent(n,n,android.view.KeyEvent.ACTION_UP,code,0));}});
  }
  private void addSuggestions(int accent){
@@ -157,7 +150,7 @@ public class RidaKeyboardService extends InputMethodService {
   for(String choice:choices)addSuggestionChip(choice,accent,false);
  }
  private void addSuggestionChip(String choice,int accent,boolean english){
-  TextView chip=new TextView(this);chip.setText(choice);chip.setTextColor(Color.WHITE);chip.setTextSize(13);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(8),0,dp(8),0);chip.setBackground(keyDrawable(0xFF263449,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);cp.setMargins(dp(2),0,dp(2),0);suggestionRow.addView(chip,cp);
+  TextView chip=new TextView(this);chip.setText(choice);chip.setTextColor(0xFF34363D);chip.setTextSize(13);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(8),0,dp(8),0);chip.setBackground(keyDrawable(0xFFEFF0F4,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);cp.setMargins(dp(2),0,dp(2),0);suggestionRow.addView(chip,cp);
   chip.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){if(english){String word=currentEnglishWord(ic);if(!word.isEmpty())ic.deleteSurroundingText(word.length(),0);}ic.commitText(choice,1);phoneticBuffer="";}updateSuggestions(activeAccent);});
  }
  private void commitPhonetic(InputConnection ic){if(ic!=null&&!phoneticBuffer.isEmpty()){String converted=avro(phoneticBuffer);if(suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true)){String w=phoneticBuffer.toLowerCase();if(w.equals("teh"))converted="তে";else if(w.equals("ami"))converted="আমি";else if(w.equals("tumi"))converted="তুমি";}ic.commitText(converted,1);phoneticBuffer="";}}
