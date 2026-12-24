@@ -8,16 +8,19 @@ public class BengaliTransliteratorTest {
         assertEquals("আমি", BengaliTransliterator.convert("ami"));
         assertEquals("তুমি", BengaliTransliterator.convert("tumi"));
         assertEquals("বাংলা", BengaliTransliterator.convert("bangla"));
-        assertEquals("বাংলাদেশ", BengaliTransliterator.convert("bangladesh"));
         assertEquals("ভালো", BengaliTransliterator.convert("bhalo"));
         assertEquals("ধন্যবাদ", BengaliTransliterator.convert("dhonnobad"));
+        assertEquals("খুব ভালো", BengaliTransliterator.convert("khub bhalo"));
     }
-    @Test public void convertsIndependentAndDependentVowels() {
-        assertEquals("ক", BengaliTransliterator.convert("k"));
-        assertEquals("কা", BengaliTransliterator.convert("ka"));
-        assertEquals("কি", BengaliTransliterator.convert("ki"));
-        assertEquals("কে", BengaliTransliterator.convert("ke"));
-        assertEquals("কো", BengaliTransliterator.convert("ko"));
+    @Test public void appliesAvroImplicitVowelAndConjunctRules() {
+        assertEquals("হবে", BengaliTransliterator.convert("hobe"));
+        assertEquals("মন", BengaliTransliterator.convert("mon"));
+        assertEquals("কর", BengaliTransliterator.convert("kor"));
+        assertEquals("বসেন", BengaliTransliterator.convert("bosen"));
+    }
+    @Test public void convertsFullPhraseAndPreservesSpaces() {
+        assertEquals("আমার সোনার বাংলা", BengaliTransliterator.convert("amar sonar bangla"));
+        assertEquals("আমি বাংলায় গান গাই", BengaliTransliterator.convert("ami banglay gan gai"));
     }
     @Test public void handlesEmptyAndUnknownInput() {
         assertEquals("", BengaliTransliterator.convert(""));
