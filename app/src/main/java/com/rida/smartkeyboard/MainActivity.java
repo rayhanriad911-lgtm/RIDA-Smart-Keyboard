@@ -28,9 +28,9 @@ public class MainActivity extends Activity {
         root.setPadding(dp(22), dp(24), dp(22), dp(22));
         root.setBackgroundColor(bg);
 
-        TextView brand = text("RIDA", 15, cyan, true);
+        TextView brand = text("⌨  RIDA", 22, cyan, true);brand.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
         root.addView(brand);
-        TextView title = text("Smart Keyboard", 29, Color.WHITE, true);
+        TextView title = text("SMART KEYBOARD", 23, Color.WHITE, true);
         LinearLayout.LayoutParams titleLp = params(-1, -2); titleLp.topMargin=dp(5); root.addView(title,titleLp);
         TextView sub = text("Your typing experience, upgraded.", 14, 0xFF9AA8C4, false);
         LinearLayout.LayoutParams subLp=params(-1,-2); subLp.topMargin=dp(5); root.addView(sub,subLp);
