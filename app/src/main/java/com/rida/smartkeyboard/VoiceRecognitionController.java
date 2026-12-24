@@ -65,7 +65,7 @@ public final class VoiceRecognitionController {
             recognizer.startListening(intent);
             listener.onStatus("Starting microphone…");
             return true;
-        } catch (SecurityException | RuntimeException ex) {
+        } catch (RuntimeException ex) {
             listener.onError("Microphone permission or speech service unavailable.");
             return false;
         }
