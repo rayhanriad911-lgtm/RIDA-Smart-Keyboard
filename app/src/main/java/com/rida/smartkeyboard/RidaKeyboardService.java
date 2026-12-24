@@ -136,7 +136,7 @@ public class RidaKeyboardService extends InputMethodService {
   LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(42)));
   Button back=makeKey("⌫",0xFFD92F42,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});
   Button done=makeKey("ABC",0xFFF4F4F5,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
-  showEmojiCategory(0,accent);
+  showEmojiCategory(1,accent);
  }
  private void showEmojiCategory(int category,int accent){
   // Keep the picker inside the IME bounds; the scroll area never opens a full-screen activity.
