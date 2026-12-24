@@ -17,6 +17,7 @@ public class BengaliTransliteratorTest {
         assertEquals("মন", BengaliTransliterator.convert("mon"));
         assertEquals("কর", BengaliTransliterator.convert("kor"));
         assertEquals("বসেন", BengaliTransliterator.convert("bosen"));
+        assertEquals("ক", BengaliTransliterator.convert("ko")); // Avro implicit অ rule
     }
     @Test public void convertsFullPhraseAndPreservesSpaces() {
         assertEquals("আমার সোনার বাংলা", BengaliTransliterator.convert("amar sonar bangla"));
