@@ -44,7 +44,7 @@ public class RidaKeyboardService extends InputMethodService {
  @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);if(keyboard!=null){prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);bangla=prefs.getBoolean("language_bangla",false);rebuild();}}
  private void rebuild(){
   if(keyboard==null)return;if(rgbAnimator!=null){rgbAnimator.cancel();rgbAnimator=null;}keyDrawables.clear();prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);keyboard.removeAllViews();
-  int theme=prefs.getInt("theme_index",0);boolean dark=prefs.getBoolean("dark_theme",true);int bg=!dark?0xFFE9EEF5:theme==2?0xFF101827:0xFF10131D;int key=!dark?0xFF526176:theme==2?0xFF183C45:0xFF263449;int accent=prefs.getBoolean("rgb_enabled",true)?0xFF00D9FF:0xFF8A9BB5;
+  int theme=prefs.getInt("theme_index",0);boolean dark=prefs.getBoolean("dark_theme",true);int bg=!dark?0xFFE9EEF5:theme==2?0xFF101827:0xFF10131D;int key=!dark?0xFF526176:theme==2?0xFF183C45:0xFF263449;int accent=prefs.getBoolean("rgb_enabled",true)?prefs.getInt("accent_color",0xFF00D9FF):0xFF8A9BB5;
   activeAccent=accent;keyboard.setBackground(metal(bg,accent));keyboard.setAlpha(Math.max(.65f,Math.min(1f,prefs.getInt("keyboard_opacity",100)/100f)));
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
   TextView brand=new TextView(this);brand.setText("RIDA  •  "+(bangla?"বাংলা":"EN"));brand.setTextColor(accent);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);toolbar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
