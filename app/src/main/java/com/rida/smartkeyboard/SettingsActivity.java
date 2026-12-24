@@ -27,6 +27,21 @@ public class SettingsActivity extends Activity {
   section(root,"PRIVACY & SECURITY");addPrivacyPanel(root);
   TextView note=label("Settings are saved automatically. Reopen the keyboard to apply appearance changes.",12,0xFF8492AD,false);LinearLayout.LayoutParams nl=lp(-1,-2);nl.topMargin=dp(22);root.addView(note,nl);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(root);setContentView(scroll);
  }
+ private void addKeyboardPreview(LinearLayout root){
+  LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);
+  box.addView(label("Live style preview",14,Color.WHITE,true));
+  TextView sub=label("Sample keys • appearance follows the selected theme",11,0xFF9AA8C4,false);LinearLayout.LayoutParams sp=lp(-1,-2);sp.topMargin=dp(4);box.addView(sub,sp);
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=lp(-1,dp(44));rp.topMargin=dp(12);box.addView(row,rp);
+  String[] keys={"Q","W","E","R","T"};int theme=prefs.getInt("theme_index",0);int fill=theme==1?0xFF526176:theme==2?0xFF183C45:0xFF263449;int edge=prefs.getBoolean("rgb_enabled",true)?cyan:0xFF8A9BB5;
+  for(String key:keys){TextView k=label(key,16,Color.WHITE,true);k.setGravity(Gravity.CENTER);GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xFF69798D,fill,0xFF111827});shape.setCornerRadius(dp(10));shape.setStroke(dp(1),edge);k.setBackground(shape);k.setElevation(dp(4));LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,1);kp.setMargins(dp(3),0,dp(3),0);row.addView(k,kp);}
+ }
+ private void addPrivacyPanel(LinearLayout root){
+  LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);
+  box.addView(label("On-device privacy",15,Color.WHITE,true));
+  TextView status=label("Network permission: not requested by this app",12,0xFF7EE7C4,true);LinearLayout.LayoutParams st=lp(-1,-2);st.topMargin=dp(8);box.addView(status,st);
+  TextView details=label("RIDA does not include an account, analytics or cloud-sync feature. Keyboard text is sent to the app you are typing in through Android's Input Method framework. Theme and preference choices are stored locally on this device.",12,0xFF9AA8C4,false);LinearLayout.LayoutParams dt=lp(-1,-2);dt.topMargin=dp(7);box.addView(details,dt);
+  TextView reminder=label("Avoid entering passwords or sensitive information into untrusted apps. Android may show a system warning when enabling a third-party keyboard.",11,0xFFFFC777,false);LinearLayout.LayoutParams rt=lp(-1,-2);rt.topMargin=dp(10);box.addView(reminder,rt);
+ }
  private void addThemePicker(LinearLayout root){LinearLayout box=card();LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(8);root.addView(box,p);LinearLayout texts=new LinearLayout(this);texts.setOrientation(1);box.addView(texts,new LinearLayout.LayoutParams(0,-2,1));texts.addView(label("Keyboard color theme",15,Color.WHITE,true));themeValue=label(themeName(prefs.getInt("theme_index",0)),12,0xFF9AA8C4,false);LinearLayout.LayoutParams sub=lp(-1,-2);sub.topMargin=dp(3);texts.addView(themeValue,sub);Button change=new Button(this);change.setText("CHANGE");change.setTextSize(11);box.addView(change);change.setOnClickListener(v->{int n=(prefs.getInt("theme_index",0)+1)%3;prefs.edit().putInt("theme_index",n).apply();themeValue.setText(themeName(n));});}
  private String themeName(int i){return i==1?"Steel Silver":i==2?"Ocean RGB":"Midnight RGB";}
  private void section(LinearLayout root,String s){TextView t=label(s,11,cyan,true);LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(25);p.bottomMargin=dp(8);root.addView(t,p);}
