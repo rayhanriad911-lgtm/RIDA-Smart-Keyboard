@@ -20,6 +20,8 @@ import android.view.inputmethod.InputConnection;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 
 public class RidaKeyboardService extends InputMethodService {
  private boolean bangla=false, shifted=false, numberMode=false, symbols=false, emojiOpen=false;
@@ -41,6 +43,8 @@ public class RidaKeyboardService extends InputMethodService {
   try{
    switch(action){
     case "cut":case "copy":
+     // The long-press command operates on the entire editable field.
+     ic.performContextMenuAction(android.R.id.selectAll);
      CharSequence selected=ic.getSelectedText(0);
      if(selected!=null&&selected.length()>0){
       if(cm!=null)cm.setPrimaryClip(android.content.ClipData.newPlainText("RIDA",selected));
@@ -83,19 +87,46 @@ public class RidaKeyboardService extends InputMethodService {
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
   TextView brand=new TextView(this);brand.setText("RIDA  •  "+(inputMode==1?"বাংলা":inputMode==2?"Avro":"EN"));brand.setTextColor(0xFF34363D);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);toolbar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
   if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;rebuild();});
-  addTool(toolbar,"✂",()->clipboard("cut"));addTool(toolbar,"⧉",()->clipboard("copy"));addTool(toolbar,"▣",()->clipboard("paste"));addTool(toolbar,"↶",()->clipboard("undo"));addTool(toolbar,"ALL",()->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.performContextMenuAction(android.R.id.selectAll);});if(!sensitiveField)addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).putExtra("rida_bangla",inputMode!=0).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
+if(!sensitiveField)addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).putExtra("rida_bangla",inputMode!=0).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
-  if(emojiOpen){addEmojiPanel(accent);return;}addCursorControls(accent);if(suggestionsAllowed&&(inputMode==0||inputMode==2)&&prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
+  if(emojiOpen){addEmojiPanel(accent);return;}if(suggestionsAllowed&&(inputMode==0||inputMode==2)&&prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
   String[][] rows=symbols?SYM:numberMode?NUM:bangla?BN:EN;
   for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(prefs.getInt("key_height",47)));rp.bottomMargin=dp(prefs.getInt("key_spacing",2)+3);keyboard.addView(line,rp);
    for(String token:row){String shown=token.equals("space")?(inputMode==2?"Avro / Space":inputMode==1?"বাংলা / Space":"English / Space"):(shifted&&token.matches("[a-z]")?token.toUpperCase():token);Button b=makeKey(shown,token.equals("⌫")?0xFFD92F42:key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC SYM ⇧ ⌫".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(prefs.getInt("key_spacing",2)),0,dp(prefs.getInt("key_spacing",2)),0);line.addView(b,kp);b.setOnClickListener(v->press(token));if(token.equals("x")||token.equals("c")||token.equals("z")||token.equals("v")){b.setOnLongClickListener(v->{clipboard(token.equals("x")?"cut":token.equals("c")?"copy":token.equals("z")?"undo":"paste");feedback();return true;});}}
   }
   startRgbAnimation();
  }
+ private static final String[] EMOJI_CATEGORIES={"😀 Smileys","🐻 Animals","🍎 Food","⚽ Activities","🚗 Travel","💡 Objects","❤️ Symbols","🏳️ Flags"};
+ private static final String[][] EMOJI_DATA={
+  {"😀","😃","😄","😁","😆","😅","😂","🤣","🥲","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐","🤨","😐","😑","😶","🫥","😏","😒","🙄","😬","😮‍💨","🤥","😌","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🤧","🥵","🥶","🥴","😵","🤯","🤠","🥳","🥸","😎","🤓","🧐","😕","🫤","😟","🙁","☹️","😮","😯","😲","😳","🥺","🥹","😦","😧","😨","😰","😥","😢","😭","😱","😖","😣","😞","😓","😩","😫","🥱","😤","😡","😠","🤬","😈","👿","💀","☠️","💩","🤡","👻","👽","👾","🤖","🎃","😺","😸","😹","😻","😼","😽","🙀","😿","😾"},
+  {"🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐻‍❄️","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🙈","🙉","🙊","🐒","🐔","🐧","🐦","🐤","🐣","🦆","🦅","🦉","🦇","🐺","🐗","🐴","🦄","🐝","🪱","🐛","🦋","🐌","🐞","🐜","🪰","🪲","🪳","🦟","🦗","🕷️","🦂","🐢","🐍","🦎","🦖","🦕","🐙","🦑","🦐","🦞","🦀","🐡","🐠","🐟","🐬","🐳","🐋","🦈","🐊","🐅","🐆","🦓","🦍","🦧","🦣","🐘","🦛","🦏","🐪","🐫","🦒","🦘","🐃","🐂","🐄","🐎","🐖","🐏","🐑","🦙","🐐","🦌","🐕","🐩","🦮","🐕‍🦺","🐈","🐈‍⬛","🪽","🪶","🐓","🦃","🦤","🦚","🦜","🦢","🦩","🕊️","🐇","🦝","🦨","🦡","🦫","🦦","🦥","🐁","🐀","🐿️","🦔"},
+  {"🍏","🍎","🍐","🍊","🍋","🍋‍🟩","🍌","🍉","🍇","🍓","🫐","🍈","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🍆","🥑","🥦","🥬","🥒","🌶️","🫑","🌽","🥕","🫒","🧄","🧅","🥔","🍠","🫘","🥐","🥯","🍞","🥖","🥨","🧀","🥚","🍳","🧈","🥞","🧇","🥓","🥩","🍗","🍖","🦴","🌭","🍔","🍟","🍕","🫓","🥪","🥙","🧆","🌮","🌯","🫔","🥗","🥘","🫕","🥫","🍝","🍜","🍲","🍛","🍣","🍱","🥟","🦪","🍤","🍙","🍚","🍘","🍥","🥠","🥮","🍢","🍡","🍧","🍨","🍦","🥧","🧁","🍰","🎂","🍮","🍭","🍬","🍫","🍿","🍩","🍪","🌰","🥜","🍯","🥛","🍼","☕","🫖","🍵","🧃","🥤","🧋","🍶","🍺","🍻","🥂","🍷","🥃","🍸","🍹","🧉","🍾"},
+  {"⚽","🏀","🏈","⚾","🥎","🎾","🏐","🏉","🥏","🎱","🪀","🏓","🏸","🏒","🏑","🥍","🏏","🪃","🥅","⛳","🪁","🏹","🎣","🤿","🥊","🥋","🎽","🛹","🛼","🛷","⛸️","🥌","🎿","⛷️","🏂","🪂","🏋️","🤼","🤸","⛹️","🤺","🤾","🏌️","🏇","🧘","🏄","🏊","🚣","🧗","🚵","🚴","🏆","🥇","🥈","🥉","🏅","🎖️","🏵️","🎗️","🎫","🎟️","🎪","🤹","🎭","🩰","🎨","🎬","🎤","🎧","🎼","🎹","🥁","🪘","🎷","🎺","🪗","🎸","🪕","🎻","🪇","🎮","🕹️","🎲","♟️","🎯","🎳","🎰","🧩"},
+  {"🚗","🚕","🚙","🚌","🚎","🏎️","🚓","🚑","🚒","🚐","🛻","🚚","🚛","🚜","🛵","🏍️","🛺","🚲","🛴","🛹","🛼","🚏","🛣️","🛤️","🛢️","⛽","🚨","🚥","🚦","🛑","🚧","⚓","🛟","⛵","🛶","🚤","🛳️","⛴️","🛥️","🚢","✈️","🛩️","🛫","🛬","🪂","💺","🚁","🚟","🚠","🚡","🛰️","🚀","🛸","🌍","🌎","🌏","🌐","🗺️","🧭","🏔️","⛰️","🌋","🗻","🏕️","🏖️","🏜️","🏝️","🏞️","🏟️","🏛️","🏗️","🧱","🪨","🪵","🏘️","🏚️","🏠","🏡","🏢","🏣","🏤","🏥","🏦","🏨","🏩","🏪","🏫","🏬","🏭","🏯","🏰","💒","🗼","🗽","⛪","🕌","🛕","🕍","⛩️","🕋","⛲","⛺","🌁","🌃","🏙️","🌄","🌅","🌆","🌇","🌉","♨️"},
+  {"⌚","📱","📲","💻","⌨️","🖥️","🖨️","🖱️","🖲️","🕹️","💽","💾","💿","📀","📼","📷","📸","📹","🎥","📽️","🎞️","📞","☎️","📟","📠","📺","📻","🎙️","🎚️","🎛️","🧭","⏱️","⏲️","⏰","🕰️","⌛","⏳","📡","🔋","🪫","🔌","💡","🔦","🕯️","🪔","🧯","🛢️","🛍️","💸","💵","💴","💶","💷","🪙","💰","💳","🧾","💎","⚖️","🪜","🧰","🔧","🔨","⚒️","🛠️","⛏️","🔩","⚙️","🧱","⛓️","🪝","🧲","🪚","🪛","🔗","🧪","🧫","🧬","🔬","🔭","📡","💉","🩸","💊","🩹","🩺","🚪","🪞","🪟","🛏️","🛋️","🪑","🚽","🚿","🛁","🪠","🧴","🧷","🧹","🧺","🧻","🪣","🧼","🫧","🪥","🧽","🧯","🛒","🎁","🎈","🎀","🎊","🎉","🪅","🪩","🎎","🏮","🎐","🧧","✉️","📩","📦","📫","📬","📭","📮","📯","📜","📃","📄","📑","🧾","📊","📈","📉","🗒️","🗓️","📆","📅","🗑️","📇","🗃️","🗳️","📋","📁","📂","🗂️","📰","📓","📔","📒","📕","📗","📘","📙","📚","📖","🔖","🧷","🔒","🔓","🔏","🔐","🔑","🗝️"},
+  {"❤️","🧡","💛","💚","💙","🩵","💜","🖤","🩶","🤍","🤎","❤️‍🔥","❤️‍🩹","❣️","💕","💞","💓","💗","💖","💘","💝","💟","☮️","✝️","☪️","🕉️","☸️","✡️","🔯","🕎","☯️","☦️","🛐","⛎","♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓","🆔","⚛️","🉑","☢️","☣️","📴","📳","🈶","🈚","🈸","🈺","🈷️","✴️","🆚","💮","🉐","㊙️","㊗️","🈴","🈵","🈹","🈲","🅰️","🅱️","🆎","🆑","🅾️","🆘","❌","⭕","🚫","💯","💢","♨️","🚷","🚯","🚳","🚱","🔞","📵","🚭","❗","❕","❓","❔","‼️","⁉️","🔅","🔆","〽️","⚠️","🚸","🔱","⚜️","🔰","♻️","✅","☑️","✔️","❎","✳️","❇️","🌐","💠","Ⓜ️","🌀","💤","🏧","🚾","♿","🅿️","🛗","🈳","🈂️","🛂","🛃","🛄","🛅","🚹","🚺","🚻","🚼","🚮","🎦","📶","🈁","🔣","ℹ️","🔤","🔡","🔠","🆗","🆕","🆙","🆒","🆓","🆖","🔴","🟠","🟡","🟢","🔵","🟣","⚫","⚪","🟤","🔺","🔻","🔸","🔹","🔶","🔷","🔳","🔲","▪️","▫️","◾","◽","◼️","◻️","⬛","⬜","🟥","🟧","🟨","🟩","🟦","🟪","🟫","⭐","🌟","✨","⚡","🔥","💥","🌈","☀️","🌤️","⛅","🌥️","☁️","🌦️","🌧️","⛈️","🌩️","🌨️","❄️","☃️","⛄","🌬️","💨","💧","💦","☔","☂️"},
+  {"🏳️","🏴","🏁","🚩","🏳️‍🌈","🏳️‍⚧️","🇧🇩","🇺🇸","🇬🇧","🇨🇦","🇦🇺","🇮🇳","🇵🇰","🇸🇦","🇦🇪","🇯🇵","🇰🇷","🇨🇳","🇫🇷","🇩🇪","🇮🇹","🇪🇸","🇧🇷","🇷🇺","🇹🇷","🇳🇵","🇱🇰","🇲🇾","🇸🇬","🇹🇭","🇮🇩","🇳🇿","🇿🇦","🇲🇽","🇦🇷","🇳🇬","🇪🇬","🇵🇸","🇺🇦","🇵🇭"}
+ };
  private void addEmojiPanel(int accent){
-  String[] es={"😀","😁","😂","🤣","😊","😍","🥰","😘","😎","😭","😡","👍","👎","👏","🙏","❤️","💕","🔥","🎉","🌹","🍔","🍕","☕","⚽","🚗","🐱","🐶","🌈","⭐","💯"};
-  LinearLayout line=null;for(int i=0;i<es.length;i++){if(i%5==0){line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(48));rp.bottomMargin=dp(4);keyboard.addView(line,rp);}final String em=es[i];Button b=makeKey(em,0xFFF4F4F5,accent,22);line.addView(b,new LinearLayout.LayoutParams(0,-1,1));b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);});}
-  LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(44)));Button back=makeKey("⌫",0xFFD92F42,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});Button done=makeKey("ABC",0xFFF4F4F5,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
+  HorizontalScrollView categories=new HorizontalScrollView(this);categories.setHorizontalScrollBarEnabled(false);
+  LinearLayout catRow=new LinearLayout(this);catRow.setGravity(Gravity.CENTER_VERTICAL);categories.addView(catRow);
+  for(int i=0;i<EMOJI_CATEGORIES.length;i++){final int index=i;TextView chip=new TextView(this);chip.setText(EMOJI_CATEGORIES[i]);chip.setTextSize(12);chip.setTextColor(0xFF292B30);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(12),0,dp(12),0);chip.setBackground(keyDrawable(0xFFF4F4F5,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(34));cp.setMargins(dp(3),0,dp(3),0);catRow.addView(chip,cp);chip.setOnClickListener(v->showEmojiCategory(index,accent));}
+  keyboard.addView(categories,new LinearLayout.LayoutParams(-1,dp(38)));
+  showEmojiCategory(0,accent);
+  LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);keyboard.addView(bottom,new LinearLayout.LayoutParams(-1,dp(42)));
+  Button back=makeKey("⌫",0xFFD92F42,accent,16);bottom.addView(back,new LinearLayout.LayoutParams(0,-1,1));back.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.deleteSurroundingText(1,0);});
+  Button done=makeKey("ABC",0xFFF4F4F5,accent,14);LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(0,-1,1);dl.setMargins(dp(4),0,0,0);bottom.addView(done,dl);done.setOnClickListener(v->{emojiOpen=false;rebuild();});
+ }
+ private void showEmojiCategory(int category,int accent){
+  // Keep the picker inside the IME bounds; the scroll area never opens a full-screen activity.
+  View old=keyboard.findViewWithTag("rida_emoji_scroll");if(old!=null)keyboard.removeView(old);
+  ScrollView scroll=new ScrollView(this);scroll.setTag("rida_emoji_scroll");scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(true);
+  LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(2),dp(3),dp(2),dp(3));
+  String[] values=EMOJI_DATA[category];
+  for(int i=0;i<values.length;i+=8){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(44));rp.bottomMargin=dp(2);grid.addView(row,rp);
+   for(int j=i;j<Math.min(i+8,values.length);j++){final String em=values[j];TextView cell=new TextView(this);cell.setText(em);cell.setTextSize(23);cell.setGravity(Gravity.CENTER);cell.setBackground(keyDrawable(0xFFF4F4F5,accent));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-1,1);ep.setMargins(dp(1),0,dp(1),0);row.addView(cell,ep);cell.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(em,1);});}
+  }
+  scroll.addView(grid);int insertAt=keyboard.getChildCount()-1;keyboard.addView(scroll,insertAt,new LinearLayout.LayoutParams(-1,0,1f));
  }
  private void startRgbAnimation(){ /* Static chrome highlights replace rainbow RGB cycling. */ }
  private Integer[] toObjects(int[] values){Integer[] out=new Integer[values.length];for(int i=0;i<values.length;i++)out[i]=values[i];return out;}
@@ -111,17 +142,6 @@ public class RidaKeyboardService extends InputMethodService {
   }
  }
 
- private void addCursorControls(int accent){
-  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(30));rp.bottomMargin=dp(3);keyboard.addView(row,rp);
-  addCursorButton(row,"←",android.view.KeyEvent.KEYCODE_DPAD_LEFT,accent);
-  addCursorButton(row,"→",android.view.KeyEvent.KEYCODE_DPAD_RIGHT,accent);
-  addCursorButton(row,"↑",android.view.KeyEvent.KEYCODE_DPAD_UP,accent);
-  addCursorButton(row,"↓",android.view.KeyEvent.KEYCODE_DPAD_DOWN,accent);
- }
- private void addCursorButton(LinearLayout row,String label,int code,int accent){
-  TextView b=new TextView(this);b.setText(label);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setGravity(Gravity.CENTER);b.setBackground(keyDrawable(0xFFE6E7EC,accent));b.setTextColor(0xFF34363D);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),0,dp(3),0);row.addView(b,p);
-  b.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){long n=android.os.SystemClock.uptimeMillis();ic.sendKeyEvent(new android.view.KeyEvent(n,n,android.view.KeyEvent.ACTION_DOWN,code,0));ic.sendKeyEvent(new android.view.KeyEvent(n,n,android.view.KeyEvent.ACTION_UP,code,0));}});
- }
  private void addSuggestions(int accent){
   suggestionRow=new LinearLayout(this);suggestionRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(36));rp.bottomMargin=dp(4);keyboard.addView(suggestionRow,rp);updateSuggestions(accent);
  }
