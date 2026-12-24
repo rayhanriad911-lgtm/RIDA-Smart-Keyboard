@@ -48,8 +48,23 @@ public class RidaKeyboardService extends InputMethodService {
  private static RidaKeyboardService activeService;
  public static RidaKeyboardService getActiveService(){return activeService;}
  public void commitVoiceText(String value){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(styled(value),1);voiceHasComposing=false;}
- private CharSequence styled(String value){SpannableString out=new SpannableString(value);int style=boldEnabled&&italicEnabled?Typeface.BOLD_ITALIC:boldEnabled?Typeface.BOLD:italicEnabled?Typeface.ITALIC:Typeface.NORMAL;if(style!=Typeface.NORMAL&&out.length()>0)out.setSpan(new StyleSpan(style),0,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return out;}
+ private CharSequence styled(String value){
+  if(value==null||value.isEmpty()||(!boldEnabled&&!italicEnabled))return value==null?"":value;
+  StringBuilder mapped=new StringBuilder();
+  for(int offset=0;offset<value.length();){
+   int cp=value.codePointAt(offset);offset+=Character.charCount(cp);int out=cp;
+   if(cp>='A'&&cp<='Z')out=(boldEnabled&&italicEnabled?0x1D468:boldEnabled?0x1D400:0x1D434)+(cp-'A');
+   else if(cp>='a'&&cp<='z'){if(boldEnabled&&italicEnabled)out=0x1D482+(cp-'a');else if(boldEnabled)out=0x1D41A+(cp-'a');else{out=0x1D44E+(cp-'a');if(cp=='h')out=0x210E;}}
+   else if(boldEnabled&&!italicEnabled&&cp>='0'&&cp<='9')out=0x1D7CE+(cp-'0');
+   mapped.appendCodePoint(out);
+  }
+  SpannableString out=new SpannableString(mapped.toString());
+  int style=boldEnabled&&italicEnabled?Typeface.BOLD_ITALIC:boldEnabled?Typeface.BOLD:Typeface.ITALIC;
+  out.setSpan(new StyleSpan(style),0,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);return out;
+ }
  private void toggleFormat(boolean bold){if(bold)boldEnabled=!boldEnabled;else italicEnabled=!italicEnabled;rebuild();}
+ public void refreshAppearance(){if(keyboard!=null){prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);rebuild();}}
+ private void cycleLanguage(){commitPhonetic(getCurrentInputConnection());inputMode=(inputMode+1)%3;bangla=inputMode==1;prefs.edit().putInt("input_mode",inputMode).putBoolean("language_bangla",bangla).apply();numberMode=false;symbols=false;shifted=false;rebuild();}
  private void toggleVoice(){if(voiceOpen){voiceOpen=false;stopVoiceAndWaveform();rebuild();return;}emojiOpen=false;voiceOpen=true;rebuild();if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}return;}startInlineVoice();}
  /** Reopens the inline voice panel after the permission bridge Activity returns. */
  public void resumeInlineVoice(){
@@ -105,19 +120,19 @@ public class RidaKeyboardService extends InputMethodService {
  private void rebuild(){
   if(keyboard==null)return;stopVoiceAndWaveform();if(rgbAnimator!=null){rgbAnimator.cancel();rgbAnimator=null;}keyDrawables.clear();prefs=getSharedPreferences("rida_settings",MODE_PRIVATE);keyboard.removeAllViews();
   int theme=Math.max(0,Math.min(4,prefs.getInt("theme_index",0)));boolean dark=theme==0||theme==2||theme==3;int bg=prefs.getInt("custom_background_color",new int[]{0xFF171B27,0xFFE9EDF3,0xFF10131D,0xFF0B2638,0xFF2B1724}[theme]);int key=prefs.getInt("custom_key_color",new int[]{0xFF303746,0xFFFFFFFF,0xFF242A38,0xFF16445A,0xFF583044}[theme]);int accent=prefs.getInt("accent_color",new int[]{0xFF8D9CFF,0xFF00A8FF,0xFF00E5FF,0xFF35D6C5,0xFFFF6B9A}[theme]);
-  activeAccent=accent;activeKeyboardBackground=bg;activeChromeRim=blend(accent,0xFFB7BAC3,.55f);keyboard.setBackground(metal(activeKeyboardBackground,activeChromeRim));keyboard.setAlpha(Math.max(.65f,Math.min(1f,prefs.getInt("keyboard_opacity",100)/100f)));
-  LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
-  TextView brand=new TextView(this);brand.setText("RIDA  •  "+(inputMode==1?"বাংলা":inputMode==2?"Avro":"EN"));brand.setTextColor(dark?0xFFF4F7FF:0xFF252B36);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);brand.setGravity(Gravity.CENTER_VERTICAL);toolbar.addView(brand,new LinearLayout.LayoutParams(-2,-1));
+  activeAccent=accent;activeKeyboardBackground=bg;activeChromeRim=blend(accent,0xFFB7BAC3,.55f);float keyboardScale=prefs.getInt("keyboard_size",100)/100f;keyboard.setPadding(dp(6),Math.round(dp(8)*keyboardScale),dp(6),Math.round(dp(8)*keyboardScale));keyboard.setBackground(metal(activeKeyboardBackground,activeChromeRim));keyboard.setAlpha(Math.max(.65f,Math.min(1f,prefs.getInt("keyboard_opacity",100)/100f)));
+  LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);float uiScale=prefs.getInt("keyboard_size",100)/100f;
+  toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,Math.round(dp(35)*uiScale)));
+  addLanguageTool(toolbar,dark);
   addFormatTool(toolbar,"B",boldEnabled,()->toggleFormat(true),dark);
   addFormatTool(toolbar,"I",italicEnabled,()->toggleFormat(false),dark);
-  View toolSpacer=new View(this);toolbar.addView(toolSpacer,new LinearLayout.LayoutParams(0,-1,1f));
-  if(voiceOpen)addVoiceWave(toolbar,accent);
+  if(voiceOpen)addVoiceWave(toolbar,accent);else addRidaBrand(toolbar,accent,dark);
   if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;voiceOpen=false;rebuild();});
   if(!sensitiveField)addTool(toolbar,"🎙",this::toggleVoice);
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   if(emojiOpen){addEmojiPanel(accent);return;}if(suggestionsAllowed&&(inputMode==0||inputMode==2)&&prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
   String[][] rows=symbols?SYM:numberMode?(inputMode==1?BN_NUM:NUM):bangla?BN:EN;
-  for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(prefs.getInt("key_height",47)));rp.bottomMargin=dp(prefs.getInt("key_spacing",2)+3);keyboard.addView(line,rp);
+  for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,Math.round(dp(prefs.getInt("key_height",54))*uiScale));rp.bottomMargin=dp(prefs.getInt("key_spacing",2)+3);keyboard.addView(line,rp);
    for(String token:row){String shown=token.equals("space")?(inputMode==2?"Avro / Space":inputMode==1?"বাংলা / Space":"English / Space"):(shifted&&token.matches("[a-z]")?token.toUpperCase():token);Button b=makeKey(shown,token.equals("⌫")?0xFFD92F42:key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC SYM ⇧ ⌫".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(prefs.getInt("key_spacing",2)),0,dp(prefs.getInt("key_spacing",2)),0);line.addView(b,kp);b.setOnClickListener(v->press(token));if(token.equals("x")||token.equals("c")||token.equals("z")||token.equals("v")){b.setOnLongClickListener(v->{clipboard(token.equals("x")?"cut":token.equals("c")?"copy":token.equals("z")?"undo":"paste");feedback();return true;});}}
   }
   startRgbAnimation();
@@ -170,7 +185,7 @@ public class RidaKeyboardService extends InputMethodService {
  }
 
  private void addVoiceWave(LinearLayout toolbar,int accent){
-  LinearLayout wave=new LinearLayout(this);wave.setGravity(Gravity.CENTER);LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(dp(94),-1);wp.setMargins(0,0,dp(3),0);toolbar.addView(wave,wp);
+  LinearLayout wave=new LinearLayout(this);wave.setGravity(Gravity.CENTER);LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-1,1f);wp.setMargins(dp(3),0,dp(3),0);toolbar.addView(wave,wp);
   int[] colors={0xFF00D9FF,0xFF7C4DFF,0xFFFF4081,0xFF00C853};
   for(int i=0;i<9;i++){View bar=new View(this);bar.setBackground(keyDrawable(colors[i%colors.length],accent));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(4),dp(7+(i%3)*3));bp.setMargins(dp(2),0,dp(2),0);wave.addView(bar,bp);ValueAnimator pulse=ValueAnimator.ofFloat(.45f,1.9f);pulse.setDuration(Math.max(180,(320+(i%4)*90)*100L/Math.max(50,prefs.getInt("animation_speed",100))));pulse.setRepeatMode(ValueAnimator.REVERSE);pulse.setRepeatCount(ValueAnimator.INFINITE);pulse.setStartDelay(i*45);pulse.addUpdateListener(a->bar.setScaleY((Float)a.getAnimatedValue()));waveformAnimators.add(pulse);pulse.start();}
  }
@@ -205,17 +220,27 @@ public class RidaKeyboardService extends InputMethodService {
   rgbAnimator=ValueAnimator.ofFloat(0f,1f);rgbAnimator.setDuration(Math.max(700,2400L*100/Math.max(50,prefs.getInt("animation_speed",100))));rgbAnimator.setRepeatMode(ValueAnimator.REVERSE);rgbAnimator.setRepeatCount(ValueAnimator.INFINITE);
   rgbAnimator.addUpdateListener(a->{if(keyboard!=null){float f=(Float)a.getAnimatedValue();keyboard.setBackground(metal(activeKeyboardBackground,blend(base,activeChromeRim,.25f+.25f*f)));}});rgbAnimator.start();
  }
+ private void addLanguageTool(LinearLayout row,boolean dark){
+  String label=inputMode==0?"ENG":inputMode==1?"বাংলা":"AVRO";
+  TextView t=new TextView(this);t.setText(label+" ▾");t.setTextSize(11);t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setGravity(Gravity.CENTER);t.setTextColor(dark?0xFFF4F7FF:0xFF202632);
+  GradientDrawable border=new GradientDrawable();border.setColor(dark?0xFF263247:0xFFF7FAFD);border.setCornerRadius(dp(7));border.setStroke(dp(1),activeAccent);t.setBackground(border);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(57),dp(29));p.setMargins(dp(1),0,dp(3),0);row.addView(t,p);t.setOnClickListener(v->cycleLanguage());
+ }
+ private void addRidaBrand(LinearLayout row,int accent,boolean dark){
+  TextView brand=new TextView(this);brand.setText("RIDA KEYBOARD");brand.setTextSize(13);brand.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));brand.setGravity(Gravity.CENTER);brand.setTextColor(dark?0xFFF5FBFF:0xFF17243A);brand.setLetterSpacing(.055f);row.addView(brand,new LinearLayout.LayoutParams(0,-1,1f));
+  ValueAnimator glow=ValueAnimator.ofFloat(.35f,1f);glow.setDuration(Math.max(700,1700L*100/Math.max(50,prefs.getInt("animation_speed",100))));glow.setRepeatMode(ValueAnimator.REVERSE);glow.setRepeatCount(ValueAnimator.INFINITE);glow.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();brand.setShadowLayer(dp(2+(int)(7*v)),0,0,blend(accent,0xFFFFFFFF,.18f));brand.setAlpha(.78f+.22f*v);});waveformAnimators.add(glow);glow.start();
+ }
  private Integer[] toObjects(int[] values){Integer[] out=new Integer[values.length];for(int i=0;i<values.length;i++)out[i]=values[i];return out;}
  private void addTool(LinearLayout row,String s,Runnable r){TextView t=new TextView(this);t.setText(s);t.setTextSize(18);t.setGravity(Gravity.CENTER);t.setTextColor(Color.luminance(activeKeyboardBackground)>0.5f?0xFF292B30:0xFFF4F7FF);row.addView(t,new LinearLayout.LayoutParams(dp(38),-1));t.setOnClickListener(v->r.run());}
  private void addFormatTool(LinearLayout row,String s,boolean active,Runnable r,boolean dark){TextView t=new TextView(this);t.setText(s);t.setTextSize(15);t.setTypeface(Typeface.DEFAULT,s.equals("I")?Typeface.ITALIC:Typeface.BOLD);t.setGravity(Gravity.CENTER);t.setTextColor(active?0xFF00CFFF:(dark?0xFFEAF2FF:0xFF29313D));t.setBackground(keyDrawable(active?0xFF263D52:(dark?0xFF303746:0xFFF4F6F8),activeAccent));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(29),dp(29));p.setMargins(dp(2),0,dp(2),0);row.addView(t,p);t.setOnClickListener(v->r.run());}
- private Button makeKey(String s,int color,int accent,int size){MechanicalKeyButton b=new MechanicalKeyButton(this);b.setText(s);b.setTextSize(size);boolean dark=Color.luminance(color)<0.45f;b.setTextColor(s.equals("⌫")?0xFFFFFFFF:(dark?0xFFFFFFFF:0xFF151B25));b.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));b.setShadowLayer(dp(1),0,dp(1),dark?0xFF000000:0x66FFFFFF);b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));b.setMechanicalColors(color,accent,dark?0xFFF4F4F5:0xFF292B30);b.setCameraDistance(dp(9000));b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();float cx=e.getX()/Math.max(1,v.getWidth())-.5f;float cy=e.getY()/Math.max(1,v.getHeight())-.5f;v.animate().translationY(dp(3)).scaleX(.96f).scaleY(.96f).rotationX(-cy*9f).rotationY(cx*9f).setDuration(Math.max(25,65*100/Math.max(50,prefs.getInt("animation_speed",100)))).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).rotationX(0).rotationY(0).setDuration(Math.max(90,230*100/Math.max(50,prefs.getInt("animation_speed",100)))).setInterpolator(new OvershootInterpolator(1.35f)).start();}return false;});return b;}
+ private Button makeKey(String s,int color,int accent,int size){MechanicalKeyButton b=new MechanicalKeyButton(this);b.setText(s);b.setTextSize(size);boolean dark=Color.luminance(color)<0.45f;b.setTextColor(s.equals("⌫")?0xFFFFFFFF:(dark?0xFFFFFFFF:0xFF151B25));b.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));b.setShadowLayer(dp(1),0,dp(1),dark?0xFF000000:0x66FFFFFF);b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));b.setMechanicalColors(color,accent,dark?0xFFF4F4F5:0xFF292B30);b.setCameraDistance(dp(9000));b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();float cx=e.getX()/Math.max(1,v.getWidth())-.5f;float cy=e.getY()/Math.max(1,v.getHeight())-.5f;float intensity=prefs.getInt("animation_size",100)/100f;v.animate().translationY(Math.round(dp(3)*intensity)).scaleX(1f-.04f*intensity).scaleY(1f-.04f*intensity).rotationX(-cy*9f*intensity).rotationY(cx*9f*intensity).setDuration(Math.max(25,65*100/Math.max(50,prefs.getInt("animation_speed",100)))).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).rotationX(0).rotationY(0).setDuration(Math.max(90,230*100/Math.max(50,prefs.getInt("animation_speed",100)))).setInterpolator(new OvershootInterpolator(1.35f)).start();}return false;});return b;}
  private void press(String token){InputConnection ic=getCurrentInputConnection();if(ic==null)return;feedback();
   switch(token){case "⇧":shifted=!shifted;rebuild();return;case "⌫":if(!phoneticBuffer.isEmpty()&&inputMode==2){phoneticBuffer=phoneticBuffer.substring(0,phoneticBuffer.length()-1);if(phoneticBuffer.isEmpty())ic.finishComposingText();else ic.setComposingText(styled(avro(phoneticBuffer)),1);updateSuggestions(activeAccent);}else{ic.deleteSurroundingText(1,0);if(inputMode==0)updateSuggestions(activeAccent);}return;
-   case "↵":commitPhonetic(ic);EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("\n",1);}else ic.commitText("\n",1);return;
-   case "🌐":commitPhonetic(ic);inputMode=(inputMode+1)%3;bangla=inputMode==1;prefs.edit().putInt("input_mode",inputMode).putBoolean("language_bangla",bangla).apply();numberMode=false;symbols=false;shifted=false;rebuild();return;case "space":if(inputMode==2&&!phoneticBuffer.isEmpty()){commitPhonetic(ic);ic.commitText(" ",1);}else{if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(" ",1);}if(inputMode==0)updateSuggestions(activeAccent);return;
+   case "↵":commitPhonetic(ic);EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText(styled("\n"),1);}else ic.commitText("\n",1);return;
+   case "🌐":case "lang":cycleLanguage();return;case "space":if(inputMode==2&&!phoneticBuffer.isEmpty()){commitPhonetic(ic);ic.commitText(styled(" "),1);}else{if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(" ",1);}if(inputMode==0)updateSuggestions(activeAccent);return;
    case "?123":numberMode=true;symbols=false;rebuild();return;case "SYM":symbols=true;rebuild();return;case "ABC":numberMode=false;symbols=false;rebuild();return;
-   case ",":commitPhonetic(ic);if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(",",1);if(inputMode==0)updateSuggestions(activeAccent);return;case ".":commitPhonetic(ic);if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(".",1);if(inputMode==0)updateSuggestions(activeAccent);return;
-   default:String out=token;if(inputMode==0&&shifted&&token.length()==1){commitPhonetic(ic);out=token.toUpperCase();ic.commitText(out,1);shifted=false;rebuild();return;}if(inputMode==2&&prefs.getBoolean("avro_enabled",true)&&token.matches("[a-z]")){String typed=shifted?token.toUpperCase():token;phoneticBuffer+=typed;ic.setComposingText(avro(phoneticBuffer),1);if(shifted){shifted=false;rebuild();}updateSuggestions(activeAccent);return;}commitPhonetic(ic);ic.commitText(styled(out),1);if(inputMode==0)updateSuggestions(activeAccent);
+   case ",":commitPhonetic(ic);if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(styled(","),1);if(inputMode==0)updateSuggestions(activeAccent);return;case ".":commitPhonetic(ic);if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(styled("."),1);if(inputMode==0)updateSuggestions(activeAccent);return;
+   default:String out=token;if(inputMode==0&&shifted&&token.length()==1){commitPhonetic(ic);out=token.toUpperCase();ic.commitText(styled(out),1);shifted=false;rebuild();return;}if(inputMode==2&&prefs.getBoolean("avro_enabled",true)&&token.matches("[a-z]")){String typed=shifted?token.toUpperCase():token;phoneticBuffer+=typed;ic.setComposingText(styled(avro(phoneticBuffer)),1);if(shifted){shifted=false;rebuild();}updateSuggestions(activeAccent);return;}commitPhonetic(ic);ic.commitText(styled(out),1);if(inputMode==0)updateSuggestions(activeAccent);
   }
  }
 
@@ -232,7 +257,7 @@ public class RidaKeyboardService extends InputMethodService {
   if(!suggestionsAllowed)return;
   String word=currentEnglishWord(ic);if(word.isEmpty())return;
   String corrected=SmartTypingEngine.correct(word);
-  if(!corrected.equals(word)){ic.deleteSurroundingText(word.length(),0);ic.commitText(corrected,1);}
+  if(!corrected.equals(word)){ic.deleteSurroundingText(word.length(),0);ic.commitText(styled(corrected),1);}
  }
  private void updateSuggestions(int accent){
   if(suggestionRow==null)return;suggestionRow.removeAllViews();if(!suggestionsAllowed)return;
@@ -248,7 +273,7 @@ public class RidaKeyboardService extends InputMethodService {
  }
  private void addSuggestionChip(String choice,int accent,boolean english){
   TextView chip=new TextView(this);chip.setText(choice);chip.setTextColor(0xFF34363D);chip.setTextSize(13);chip.setGravity(Gravity.CENTER);chip.setPadding(dp(8),0,dp(8),0);chip.setBackground(keyDrawable(0xFFEFF0F4,accent));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);cp.setMargins(dp(2),0,dp(2),0);suggestionRow.addView(chip,cp);
-  chip.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){if(english){String word=currentEnglishWord(ic);if(!word.isEmpty())ic.deleteSurroundingText(word.length(),0);}ic.commitText(choice,1);phoneticBuffer="";}updateSuggestions(activeAccent);});
+  chip.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic!=null){if(english){String word=currentEnglishWord(ic);if(!word.isEmpty())ic.deleteSurroundingText(word.length(),0);}ic.commitText(styled(choice),1);phoneticBuffer="";}updateSuggestions(activeAccent);});
  }
  private void commitPhonetic(InputConnection ic){if(ic!=null&&!phoneticBuffer.isEmpty()){String converted=avro(phoneticBuffer);if(suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true)){String w=phoneticBuffer.toLowerCase();if(w.equals("teh"))converted="তে";else if(w.equals("ami"))converted="আমি";else if(w.equals("tumi"))converted="তুমি";}ic.commitText(styled(converted),1);phoneticBuffer="";}}
  private String avro(String raw){return BengaliTransliterator.convert(raw);}
