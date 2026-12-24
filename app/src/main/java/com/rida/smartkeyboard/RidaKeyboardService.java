@@ -24,7 +24,8 @@ import android.widget.ScrollView;
 import android.widget.HorizontalScrollView;
 
 public class RidaKeyboardService extends InputMethodService {
- private boolean bangla=false, shifted=false, numberMode=false, symbols=false, emojiOpen=false, voiceOpen=false;\n private VoiceRecognitionController voiceController; private TextView voiceStatus;
+ private boolean bangla=false, shifted=false, numberMode=false, symbols=false, emojiOpen=false, voiceOpen=false;
+ private VoiceRecognitionController voiceController; private TextView voiceStatus;
  private int inputMode=0; // 0=English, 1=Bengali layout, 2=Avro phonetic
  private boolean sensitiveField=false, suggestionsAllowed=true;
  private LinearLayout keyboard;
@@ -72,7 +73,8 @@ public class RidaKeyboardService extends InputMethodService {
  private static final String[][] EN={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},{"⇧","z","x","c","v","b","n","m","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
  private static final String[][] BN={{"ৌ","ৈ","া","ী","ূ","ব","হ","গ","দ","জ"},{"ো","ে","্","ি","ু","প","র","ক","ত"},{"⇧","ং","ম","ন","স","ল","য","য়","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
  private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\"","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
- private static final String[][] BN_NUM={{"১","২","৩","৪","৫","৬","৭","৮","৯","০"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\\","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};\n private static final String[][] SYM={{"~","`","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
+ private static final String[][] BN_NUM={{"১","২","৩","৪","৫","৬","৭","৮","৯","০"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\\","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
+ private static final String[][] SYM={{"~","`","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
 
  @Override public void onStartInput(EditorInfo attribute,boolean restarting){super.onStartInput(attribute,restarting);phoneticBuffer="";shifted=false;int cls=attribute==null?0:(attribute.inputType&InputType.TYPE_MASK_CLASS);int variation=attribute==null?0:(attribute.inputType&InputType.TYPE_MASK_VARIATION);sensitiveField=(cls==InputType.TYPE_CLASS_TEXT&&(variation==InputType.TYPE_TEXT_VARIATION_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))||(cls==InputType.TYPE_CLASS_NUMBER&&variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD);suggestionsAllowed=!sensitiveField&&(attribute==null||(attribute.inputType&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0);}
  @Override public void onFinishInputView(boolean finishingInput){if(!phoneticBuffer.isEmpty()){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.finishComposingText();phoneticBuffer="";}super.onFinishInputView(finishingInput);}
@@ -144,7 +146,8 @@ if(!sensitiveField)addTool(toolbar,voiceOpen?"⌨":"🎙",()->{voiceOpen=!voiceO
   for(String item:recent){if(value.length()>0)value.append('|');value.append(item);}
   prefs.edit().putString("recent_emojis",value.toString()).apply();
  }
-\n private void addVoicePanel(int accent){
+
+ private void addVoicePanel(int accent){
   LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);panel.setPadding(dp(12),dp(6),dp(12),dp(6));keyboard.addView(panel,new LinearLayout.LayoutParams(-1,dp(185)));
   TextView mic=new TextView(this);mic.setText("🎙");mic.setTextSize(32);mic.setGravity(Gravity.CENTER);panel.addView(mic,new LinearLayout.LayoutParams(-1,dp(42)));
   voiceStatus=new TextView(this);voiceStatus.setText("Tap Start to begin voice typing");voiceStatus.setTextColor(0xFF34363D);voiceStatus.setGravity(Gravity.CENTER);panel.addView(voiceStatus,new LinearLayout.LayoutParams(-1,dp(30)));
@@ -165,13 +168,16 @@ if(!sensitiveField)addTool(toolbar,voiceOpen?"⌨":"🎙",()->{voiceOpen=!voiceO
   });
   voiceController.start(inputMode==1?"bn-BD":"en-US");
  }
-\n private void startRgbAnimation(){ /* Static chrome highlights replace rainbow RGB cycling. */ }
+
+ private void startRgbAnimation(){ /* Static chrome highlights replace rainbow RGB cycling. */ }
  private Integer[] toObjects(int[] values){Integer[] out=new Integer[values.length];for(int i=0;i<values.length;i++)out[i]=values[i];return out;}
  private void addTool(LinearLayout row,String s,Runnable r){TextView t=new TextView(this);t.setText(s);t.setTextSize(18);t.setGravity(Gravity.CENTER);t.setTextColor(0xFF292B30);row.addView(t,new LinearLayout.LayoutParams(dp(42),-1));t.setOnClickListener(v->r.run());}
  private Button makeKey(String s,int color,int accent,int size){MechanicalKeyButton b=new MechanicalKeyButton(this);b.setText(s);b.setTextSize(size);boolean dark=prefs.getBoolean("dark_theme",false);b.setTextColor(s.equals("⌫")?0xFFFFFFFF:(dark?0xFFF4F4F5:0xFF292B30));b.setAllCaps(false);b.setPadding(dp(1),0,dp(1),0);b.setMinWidth(0);b.setMinimumWidth(0);b.setElevation(dp(5));b.setMechanicalColors(color,0xFF9FA5AC,dark?0xFFF4F4F5:0xFF292B30);b.setCameraDistance(dp(9000));b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();float cx=e.getX()/Math.max(1,v.getWidth())-.5f;float cy=e.getY()/Math.max(1,v.getHeight())-.5f;v.animate().translationY(dp(3)).scaleX(.96f).scaleY(.96f).rotationX(-cy*9f).rotationY(cx*9f).setDuration(65).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().translationY(0).scaleX(1f).scaleY(1f).rotationX(0).rotationY(0).setDuration(230).setInterpolator(new OvershootInterpolator(1.35f)).start();}return false;});return b;}
  private void press(String token){InputConnection ic=getCurrentInputConnection();if(ic==null)return;feedback();
   switch(token){case "⇧":shifted=!shifted;rebuild();return;case "⌫":if(!phoneticBuffer.isEmpty()&&inputMode==2){phoneticBuffer=phoneticBuffer.substring(0,phoneticBuffer.length()-1);if(phoneticBuffer.isEmpty())ic.finishComposingText();else ic.setComposingText(avro(phoneticBuffer),1);updateSuggestions(activeAccent);}else{ic.deleteSurroundingText(1,0);if(inputMode==0)updateSuggestions(activeAccent);}return;
-   case "↵":commitPhonetic(ic);EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("\n",1);}else ic.commitText("\n",1);return;
+   case "↵":commitPhonetic(ic);EditorInfo info=getCurrentInputEditorInfo();if(info!=null){int action=info.imeOptions&EditorInfo.IME_MASK_ACTION;if(action!=EditorInfo.IME_ACTION_NONE&&action!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(action);else ic.commitText("
+",1);}else ic.commitText("
+",1);return;
    case "🌐":commitPhonetic(ic);inputMode=(inputMode+1)%3;bangla=inputMode==1;prefs.edit().putInt("input_mode",inputMode).putBoolean("language_bangla",bangla).apply();numberMode=false;symbols=false;shifted=false;rebuild();return;case "space":if(inputMode==2&&!phoneticBuffer.isEmpty()){commitPhonetic(ic);ic.commitText(" ",1);}else{if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(" ",1);}if(inputMode==0)updateSuggestions(activeAccent);return;
    case "?123":numberMode=true;symbols=false;rebuild();return;case "SYM":symbols=true;rebuild();return;case "ABC":numberMode=false;symbols=false;rebuild();return;
    case ",":commitPhonetic(ic);if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(",",1);if(inputMode==0)updateSuggestions(activeAccent);return;case ".":commitPhonetic(ic);if(inputMode==0&&suggestionsAllowed&&prefs.getBoolean("autocorrect_enabled",true))applyEnglishAutoCorrect(ic);ic.commitText(".",1);if(inputMode==0)updateSuggestions(activeAccent);return;
