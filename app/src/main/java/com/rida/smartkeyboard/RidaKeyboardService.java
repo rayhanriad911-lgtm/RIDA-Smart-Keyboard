@@ -15,6 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.EditorInfo;
+import android.text.InputType;
 import android.view.inputmethod.InputConnection;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -23,6 +24,7 @@ import android.widget.TextView;
 public class RidaKeyboardService extends InputMethodService {
  private boolean bangla=false, shifted=false, numberMode=false, symbols=false, emojiOpen=false;
  private int inputMode=0; // 0=English, 1=Bengali layout, 2=Avro phonetic
+ private boolean sensitiveField=false, suggestionsAllowed=true;
  private LinearLayout keyboard;
  private SharedPreferences prefs;
  private String phoneticBuffer="";
@@ -67,7 +69,7 @@ public class RidaKeyboardService extends InputMethodService {
  private static final String[][] NUM={{"1","2","3","4","5","6","7","8","9","0"},{"@","#","৳","%","&","-","+","(",")","/"},{"SYM","*","\"","'",":",";","!","?","⌫"},{"ABC",",","😊","🌐","space",".","↵"}};
  private static final String[][] SYM={{"~","`","|","•","√","π","÷","×","¶","∆"},{"£","¢","€","¥","^","°","=","{","}","\\"},{"ABC","<",">","[","]","%","!","?","⌫"},{"?123",",","😊","🌐","space",".","↵"}};
 
- @Override public void onStartInput(EditorInfo attribute,boolean restarting){super.onStartInput(attribute,restarting);phoneticBuffer="";shifted=false;}
+ @Override public void onStartInput(EditorInfo attribute,boolean restarting){super.onStartInput(attribute,restarting);phoneticBuffer="";shifted=false;int cls=attribute==null?0:(attribute.inputType&InputType.TYPE_MASK_CLASS);int variation=attribute==null?0:(attribute.inputType&InputType.TYPE_MASK_VARIATION);sensitiveField=(cls==InputType.TYPE_CLASS_TEXT&&(variation==InputType.TYPE_TEXT_VARIATION_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))||(cls==InputType.TYPE_CLASS_NUMBER&&variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD);suggestionsAllowed=!sensitiveField&&(attribute==null||(attribute.inputType&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0);}
  @Override public void onFinishInputView(boolean finishingInput){if(!phoneticBuffer.isEmpty()){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.finishComposingText();phoneticBuffer="";}super.onFinishInputView(finishingInput);}
  @Override public void onCreate(){super.onCreate();activeService=this;}
  @Override public void onDestroy(){if(rgbAnimator!=null)rgbAnimator.cancel();if(activeService==this)activeService=null;super.onDestroy();}
@@ -80,9 +82,9 @@ public class RidaKeyboardService extends InputMethodService {
   LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(1),dp(5),dp(5));keyboard.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(35)));
   TextView brand=new TextView(this);brand.setText("RIDA  •  "+(inputMode==1?"বাংলা":inputMode==2?"Avro":"EN"));brand.setTextColor(accent);brand.setTextSize(13);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);toolbar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
   if(prefs.getBoolean("emoji_enabled",true)) addTool(toolbar,emojiOpen?"⌨":"😊",()->{emojiOpen=!emojiOpen;rebuild();});
-  addTool(toolbar,"✂",()->clipboard("cut"));addTool(toolbar,"⧉",()->clipboard("copy"));addTool(toolbar,"▣",()->clipboard("paste"));addTool(toolbar,"↶",()->clipboard("undo"));addTool(toolbar,"ALL",()->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.performContextMenuAction(android.R.id.selectAll);});addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).putExtra("rida_bangla",inputMode!=0).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
+  addTool(toolbar,"✂",()->clipboard("cut"));addTool(toolbar,"⧉",()->clipboard("copy"));addTool(toolbar,"▣",()->clipboard("paste"));addTool(toolbar,"↶",()->clipboard("undo"));addTool(toolbar,"ALL",()->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.performContextMenuAction(android.R.id.selectAll);});if(!sensitiveField)addTool(toolbar,"🎙",()->{try{startActivity(new android.content.Intent(this,VoiceTypingActivity.class).putExtra("rida_bangla",inputMode!=0).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
   addTool(toolbar,"⚙",()->{try{startActivity(new android.content.Intent(this,SettingsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception ignored){}});
-  if(emojiOpen){addEmojiPanel(accent);return;}addCursorControls(accent);if((inputMode==0||inputMode==2)&&prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
+  if(emojiOpen){addEmojiPanel(accent);return;}addCursorControls(accent);if(suggestionsAllowed&&(inputMode==0||inputMode==2)&&prefs.getBoolean("suggestions_enabled",true))addSuggestions(accent);
   String[][] rows=symbols?SYM:numberMode?NUM:bangla?BN:EN;
   for(String[] row:rows){LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(prefs.getInt("key_height",47)));rp.bottomMargin=dp(prefs.getInt("key_spacing",2)+3);keyboard.addView(line,rp);
    for(String token:row){String shown=token.equals("space")?"English / বাংলা":(shifted&&token.matches("[a-z]")?token.toUpperCase():token);Button b=makeKey(shown,key,accent,token.length()>1?10:16);float weight=token.equals("space")?3.4f:("↵ ?123 ABC SYM ⇧ ⌫".contains(token)?1.35f:1f);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(0,-1,weight);kp.setMargins(dp(prefs.getInt("key_spacing",2)),0,dp(prefs.getInt("key_spacing",2)),0);line.addView(b,kp);b.setOnClickListener(v->press(token));if(token.equals("x")||token.equals("c")||token.equals("z")||token.equals("v")){b.setOnLongClickListener(v->{clipboard(token.equals("x")?"cut":token.equals("c")?"copy":token.equals("z")?"undo":"paste");feedback();return true;});}}
@@ -139,7 +141,7 @@ public class RidaKeyboardService extends InputMethodService {
   if(!corrected.equals(word)){ic.deleteSurroundingText(word.length(),0);ic.commitText(corrected,1);}
  }
  private void updateSuggestions(int accent){
-  if(suggestionRow==null)return;suggestionRow.removeAllViews();
+  if(suggestionRow==null)return;suggestionRow.removeAllViews();if(!suggestionsAllowed)return;
   if(inputMode==0){
    String prefix=currentEnglishWord(getCurrentInputConnection());if(prefix.isEmpty())return;
    String[] choices=SmartTypingEngine.suggestions(prefix);
